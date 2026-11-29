@@ -61,17 +61,18 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes sh{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
 .mk{flex:none;display:inline-block}
 .empty{margin:auto;color:var(--text-secondary);text-align:center;padding:24px;font-size:16px}
-/* تنبيه الغلط */
-.alert{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));display:none;align-items:center;gap:10px;background:var(--bg-error-soft);color:var(--color-error);border-radius:999px;padding:6px 6px 6px 16px;box-shadow:var(--shadow-dock);font-size:15px;z-index:5;white-space:nowrap}
-.alert.on{display:flex}
-.alert button{border:0;border-radius:999px;background:var(--bg-surface);color:var(--color-error);padding:7px 14px;font-size:14px}
+/* تنبيه الغلط: مكان العنوان، من غير ما يغطي المصحف */
+.prog-row .perr{display:none;align-items:center;gap:6px;color:var(--color-error);font-weight:500}
+.perr i{width:8px;height:8px;border-radius:50%;background:var(--color-error)}
+.prog-row.err #ptitle{display:none}
+.prog-row.err .perr{display:inline-flex}
 .toast{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:50%;transform:translateX(-50%);background:var(--color-primary);color:#fff;border-radius:999px;padding:9px 18px;font-size:14px;z-index:9;display:none;max-width:90%;text-align:center}
 /* الأزرار اللي تحت */
 .dock{flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .row{display:flex;align-items:center;justify-content:center;gap:10px}
 .btn{height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-surface);font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow-card)}
 .btn svg{width:16px;height:16px;flex:none}
-.btn.on{background:var(--bg-pill-soft)}
+.row.tools .btn{flex:1;justify-content:center;max-width:none}
 .nav{flex:1;min-width:0;justify-content:center;max-width:170px;padding:0 10px;font-size:14px;white-space:nowrap}
 .mic{width:64px;height:64px;flex:none;border-radius:50%;border:0;background:var(--color-primary);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow-dock);position:relative;transition:transform .18s ease,background-color .2s ease}
 .mic:active{transform:scale(.95)}
@@ -95,7 +96,7 @@ button:disabled{opacity:.4;cursor:default}
 <header class="top">
   <a class="back" id="back" href="../?from=recite" aria-label="رجوع لآنيس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
   <div class="prog" aria-live="polite">
-    <div class="prog-row"><span id="ptitle">تسميع ورد اليوم</span><b id="ppct">٠٪</b></div>
+    <div class="prog-row"><span id="ptitle">تسميع ورد اليوم</span><span class="perr" id="alert" role="alert"><i></i>كلمة غلط</span><b id="ppct">٠٪</b></div>
     <div class="bar"><i id="pbar"></i></div>
   </div>
 </header>
@@ -103,11 +104,10 @@ button:disabled{opacity:.4;cursor:default}
 <main class="stage" id="stage"><div class="empty" id="empty">بحمّل المصحف...</div></main>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="alert" id="alert" role="alert"><span id="alertT">كلمة غلط</span><button id="accept">كنت صح</button></div>
 
 <nav class="dock">
-  <div class="row">
-    <button class="btn on" id="eye" aria-pressed="false">إظهار الصفحة</button>
+  <div class="row tools">
+    <button class="btn" id="eye" aria-pressed="false">إظهار الصفحة</button>
     <button class="btn" id="show">إظهار الكلمة</button>
   </div>
   <div class="row">
@@ -131,7 +131,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261129b"></script>
+<script src="recite.js?v=20261130a"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -269,7 +269,7 @@ button:disabled{opacity:.4;cursor:default}
   }
   addEventListener('resize',()=>{ if(pageList.length) showPage(cur); });
   $('nextP').onclick=()=>showPage(cur+1); $('prevP').onclick=()=>showPage(cur-1);
-  $('eye').onclick=()=>{ hideOn=!hideOn; $('eye').textContent=hideOn?'إظهار الصفحة':'إخفاء الصفحة'; $('eye').classList.toggle('on',hideOn); $('eye').setAttribute('aria-pressed',!hideOn); $('stage').classList.toggle('hide',hideOn); };
+  $('eye').onclick=()=>{ hideOn=!hideOn; $('eye').textContent=hideOn?'إظهار الصفحة':'إخفاء الصفحة'; $('eye').setAttribute('aria-pressed',!hideOn); $('stage').classList.toggle('hide',hideOn); };
   // سحب بالإصبع: يمين = القادمة (اتجاه المصحف)
   let tx=null; $('stage').addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; },{passive:true});
   $('stage').addEventListener('touchend',e=>{ if(tx===null) return; const dx=e.changedTouches[0].clientX-tx; tx=null; if(Math.abs(dx)>70) showPage(cur+(dx>0?1:-1)); });
@@ -296,7 +296,7 @@ button:disabled{opacity:.4;cursor:default}
       else if(vis[i]!==st||!queue.includes(i)) { if(!queue.includes(i)) paint(i); }
     }
     queue.sort((a,b)=>a-b); if(queue.length&&!qTimer) drain();
-    markCur(); if(!t.lastErr) setAlert(false);
+    markCur(); if(!t.lastErr){ setAlert(false); clearTimeout(onMistake.t); }
     progress(); save();
     if(t.done) return;
     const i=pageOfPos(); if(i!==cur&&!queue.length) showPage(i);
@@ -344,16 +344,14 @@ button:disabled{opacity:.4;cursor:default}
   function onMistake(err){
     const c=err.k>=0?spans[err.k]:null;
     if(c){ c.classList.add('bad'); clearTimeout(badTimer); badTimer=setTimeout(()=>c.classList.remove('bad'),700); }
-    $('alertT').textContent=err.kind;
-    setAlert(true); beep(); clearTimeout(onMistake.t); onMistake.t=setTimeout(()=>setAlert(false),6000);
+    setAlert(true); beep(); clearTimeout(onMistake.t); onMistake.t=setTimeout(()=>setAlert(false),3500);
   }
-  function setAlert(on){ $('alert').classList.toggle('on',on); }
+  function setAlert(on){ $('alert').parentNode.classList.toggle('err',on); }
 
   // ===== المايك =====
   function updateMic(on){ $('mic').classList.toggle('rec',!!on); $('mic').setAttribute('aria-pressed',!!on); $('mic').setAttribute('aria-label',on?'إيقاف التسميع':'ابدأ التسميع'); }
   $('mic').onclick=()=>{ if(!rc) return; audio(); rc.listening?rc.stop():rc.start(); };
   $('show').onclick=()=>{ if(!rc) return; const k=rc.reveal(); setAlert(false); if(k!=null){ const p=pageList.indexOf(idx.words[rngWords[k]].p); if(p>=0&&p!==cur) showPage(p); } };
-  $('accept').onclick=()=>{ if(!rc) return; rc.accept(); setAlert(false); };
   $('back').addEventListener('click',()=>{ if(rc) rc.stop(); });
   window.__lab={get rc(){return rc}, get refs(){ return rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; }); }, get quarterEnds(){return quarterEnds}};
 })();

@@ -10,7 +10,10 @@
   // وضع البوابة: الصفحة متتخطّاش كلمة. تقف عند أول كلمة مش متأكدين منها لحد ما تتقال صح أو تتكشف.
   const CONF = 0.5;      // أقل ثقة لمرشح غير مقفول (تقديري)
   const MAX_STEP = 3;    // أقصى عدد كلمات يتكشف في حدث واحد (المحرك ممكن يبعت أكتر من كلمة مرة واحدة)
-  const PULLBACK = 3;    // لو خطأ اتأكد على كلمة ظهرت من شوية، نرجع لها ونخبّي اللي بعدها
+  const PULLBACK = 3;
+  // المحرك بيعتبر الكلمة «آخر كلمة اتقالت» من أول ما يسمع بدايتها. فالكلمة متتكشفش غير لما:
+  // يبدأ اللي بعدها، أو يعدّي SETTLE_MS على نفس الكلمة (القارئ خلّصها ووقف). تقديري.
+  const SETTLE_MS = 900;    // لو خطأ اتأكد على كلمة ظهرت من شوية، نرجع لها ونخبّي اللي بعدها
   let libP = null, tilawaP = null;
   function lib() { return libP || (libP = import(new URL(BUNDLE, document.baseURI).href).catch(e => { libP = null; throw e; })); }
   function engine(onProgress) {
@@ -124,6 +127,20 @@
       if (m) { try { await m.stop(); } catch (_) {} }
     }
 
+    let head = -1, headTimer = null;
+    function afterMove() {
+      if (track.done) { stop(); ui.done && ui.done(); return; }
+      if (want && segs[seg] && track.pos > segs[seg].end) nextSegment();
+    }
+    // القارئ لسه واقف على الكلمة head: نكشفها بعد مهلة لو مكملش
+    function settle() {
+      headTimer = null;
+      if (head >= 0 && head === track.pos && !track.gated && track.heard(head)) { ui.render(); afterMove(); }
+    }
+    function setHead(k) {
+      if (k === head) return;
+      head = k; clearTimeout(headTimer); headTimer = setTimeout(settle, SETTLE_MS);
+    }
     function onEvent(e) {
       if (e.type === 'position') {
         ui.trace && ui.trace(e, e.observed[0] ? at(e.observed[0].word) : -1);
@@ -135,14 +152,22 @@
           if (k < track.pos) continue;
           if (!locked && c.confidence < CONF) continue;
           if (!locked && k > track.pos + 1) continue;      // قبل القفل: الكلمة الحالية أو اللي بعدها بس
-          moved = track.heard(k);
-          if (!moved && locked && k > track.pos && !track.gated) moved = track.gate('الكلمة دي مش واضحة');
+          const p = track.pos;
+          if (track.gated) {
+            // واقفين على كلمة غلط: تتحل لما تتقال هي نفسها (التصحيح يبان على طول)
+            if (k === p) moved = track.heard(k);
+          } else if (k === p) {
+            setHead(k);                                     // بينطقها دلوقتي: نستنى
+          } else if (locked && k - p > MAX_STEP + 1) {
+            moved = track.gate('الكلمة دي مش واضحة');
+          } else {
+            moved = track.heard(k - 1);                     // بدأ الكلمة k، يبقى اللي قبلها اتقالوا
+            setHead(k);
+          }
           if (moved || locked) break;
         }
-        // مقفول على مكان بعد الكلمة الحالية واحنا واقفين: القارئ كمّل من غير ما يصلّحها
         if (moved) { ui.render(); const L = track.lastErr; if (L && L.k === track.pos && track.gated) ui.mistake && ui.mistake(L); }
-        if (track.done) { stop(); ui.done && ui.done(); return; }
-        if (want && segs[seg] && track.pos > segs[seg].end) nextSegment();
+        afterMove();
       } else if (e.type === 'checker') {
         const k = at(e.location);
         if (e.state === 'suspected') { if (k >= track.pos) track.sus.add(k); ui.render(); return; }
@@ -192,7 +217,7 @@
       finally { busy = false; }
     }
     async function stop() {
-      want = false; ui.mic(false);
+      want = false; ui.mic(false); clearTimeout(headTimer); head = -1;
       await closeSegment();
     }
     // بعد «أظهر الكلمة» أو «كنت صح» ممكن نكون عدّينا آخر السورة
