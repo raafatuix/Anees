@@ -408,7 +408,15 @@ button:disabled{opacity:.4;cursor:default}
   function setAlert(on){ $('alert').classList.toggle('on',on); }
 
   // ===== المايك =====
-  function updateMic(on){ $('mic').classList.toggle('rec',!!on); $('mic').setAttribute('aria-pressed',!!on); $('mic').setAttribute('aria-label',on?'إيقاف التسميع':'ابدأ التسميع'); }
+  // الشاشة متقفلش طول ما التسميع شغال (Wake Lock)
+  let wake=null, wantWake=false;
+  async function holdScreen(){
+    if(!wantWake||wake||!('wakeLock' in navigator)||document.visibilityState!=='visible') return;
+    try{ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>{ wake=null; }); }catch(_){ wake=null; }
+  }
+  function releaseScreen(){ wantWake=false; if(wake){ try{ wake.release(); }catch(_){} wake=null; } }
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') holdScreen(); });
+  function updateMic(on){ if(on){ wantWake=true; holdScreen(); } else releaseScreen(); $('mic').classList.toggle('rec',!!on); $('mic').setAttribute('aria-pressed',!!on); $('mic').setAttribute('aria-label',on?'إيقاف التسميع':'ابدأ التسميع'); }
   // إذن المايك: شيت بيشرح الأول، إلا لو الإذن موجود
   const PERM_KEY='anees_mic_ok';
   async function micGranted(){
