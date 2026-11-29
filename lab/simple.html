@@ -90,7 +90,7 @@ details{font-size:14px;background:var(--surface);border:1px solid var(--line);bo
 
   let rc=null, words=[], spans=[], badTimer=null;
 
-  const toArabicNum=(n)=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+  const toArabicNum=(n)=>String(n);
 
   function load(i){
     stopMic();

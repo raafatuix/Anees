@@ -944,11 +944,11 @@
     function getHijriDateFormatted() {
       const now = new Date();
       try {
-        return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+        return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         }).format(now);
       } catch (e) {
-        return new Intl.DateTimeFormat('ar-EG', {
+        return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         }).format(now);
       }
@@ -2477,8 +2477,13 @@
     function getReciteResume() {
       let sv = null;
       try { sv = JSON.parse(localStorage.getItem('anees_recite_v1') || 'null'); } catch (e) {}
-      if (!sv || !sv.q || sv.date !== state.todaySession.date) return null;
-      return state.items.find(i => i.quarter === sv.q) || null;
+      // لازم يكون سمّع كلمات فعلاً في الربع ده، مش مجرد فتح صفحة التسميع
+      if (!sv || !sv.q || sv.date !== state.todaySession.date || typeof sv.pre !== 'string' || !sv.pre.length) return null;
+      const it = state.items.find(i => i.quarter === sv.q);
+      if (!it) return null;
+      const ts = state.todaySession;
+      const done = (ts.nearDoneIds || []).includes(it.id) || (ts.farTasks || []).some(t => t.itemId === it.id && t.done);
+      return done ? null : it;
     }
     function joinSurahNames(names) {
       if (names.length <= 2) return names.join(' و');
@@ -2500,6 +2505,16 @@
             </span>
           </button>`;
       };
+      if (state.items.length === 0) {
+        return `
+        <div class="ds-surface-clean rounded-[28px] p-5 flex flex-col gap-2">
+          <span class="text-[18px] font-bold ds-text-primary">ورد اليوم</span>
+          <p class="text-[15px] ds-text-secondary">ضيف محفوظك، ونجهّزلك ورد المراجعة كل يوم.</p>
+          <button type="button" onclick="openAddModal()" class="w-full mt-2 rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
+            <span>إضافة محفوظات</span>
+          </button>
+        </div>`;
+      }
       return `
         <div class="ds-surface-clean rounded-[28px] px-2 pt-2 flex flex-col" style="padding-bottom:16px">
           <button type="button" onclick="openReviewSession()" aria-label="افتح ورد اليوم" class="w-full px-3 pt-3 flex flex-col gap-3 text-right active:bg-black/5 transition-colors" style="border-radius:20px;padding-bottom:14px">
@@ -2531,7 +2546,7 @@
                 ${tick}<span>تمت مراجعة ورد اليوم</span>
               </button>
             ` : `
-              <button type="button" onclick="location.href='${RECITE_URL}'" class="w-full rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
+              <button type="button" onclick="${summary.totalToday > 0 ? `location.href='${RECITE_URL}'` : 'openReviewSession()'}" class="w-full rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
                 <span>${started ? 'كمّل المراجعة' : 'ابدأ المراجعة الآن'}</span>${chev()}
               </button>
               ${resumeItem ? `<span class="text-[14px] ds-text-secondary">هتكمل من الربع ${resumeItem.quarter} · ${getItemSurahLabel(resumeItem)}</span>` : ''}

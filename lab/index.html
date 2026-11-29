@@ -122,7 +122,7 @@ button:disabled{opacity:.4;cursor:default}
 <header class="top">
   <a class="back" id="back" href="../?from=recite" aria-label="رجوع لآنيس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
   <div class="prog" aria-live="polite">
-    <div class="prog-row"><button class="ptitle" id="ptitle" type="button" aria-haspopup="dialog" disabled><span id="ptxt">تسميع ورد اليوم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><b id="ppct">٠٪</b></div>
+    <div class="prog-row"><button class="ptitle" id="ptitle" type="button" aria-haspopup="dialog" disabled><span id="ptxt">تسميع ورد اليوم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><b id="ppct">0%</b></div>
     <div class="bar"><i id="pbar"></i></div>
   </div>
 </header>
@@ -156,7 +156,7 @@ button:disabled{opacity:.4;cursor:default}
   <h2>بنجهّز المصحف</h2>
   <p id="lText" style="margin:0;color:var(--text-secondary);font-size:15px;line-height:1.7">بحمّل المصحف...</p>
   <div class="lbar"><i id="lBar"></i></div>
-  <div class="lrow"><span id="lSub"></span><b id="lPct">٠٪</b></div>
+  <div class="lrow"><span id="lSub"></span><b id="lPct">0%</b></div>
   <button class="pbtn" id="lRetry" hidden>حاول تاني</button>
 </section>
 
@@ -187,7 +187,7 @@ button:disabled{opacity:.4;cursor:default}
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+  const AR=n=>String(n);   // الأرقام كلها إنجليزي في آنيس
   const SAVE_KEY='anees_recite_v1', MARKS_KEY='anees_recite_marks';
   let data=null, idx=null, rc=null, spans=[], rngWords=[], pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
   let wird=null;   // {date, key, all:[{n,kind}], words:{n:عدد الكلمات}, total} لما الصفحة جاية من ورد آنيس
@@ -212,7 +212,7 @@ button:disabled{opacity:.4;cursor:default}
 
   // ===== شاشة التحميل: المصحف ← الخط ← محرك الصوت =====
   const L={mushaf:[0,25],fonts:[25,40],engine:[40,100]};
-  function loading(step,frac,text,sub){ const [a,b]=L[step]; const pct=Math.round(a+(b-a)*Math.max(0,Math.min(1,frac))); $('lBar').style.width=pct+'%'; $('lPct').textContent=AR(pct)+'٪'; if(text!=null) $('lText').textContent=text; $('lSub').textContent=sub||''; }
+  function loading(step,frac,text,sub){ const [a,b]=L[step]; const pct=Math.round(a+(b-a)*Math.max(0,Math.min(1,frac))); $('lBar').style.width=pct+'%'; $('lPct').textContent=AR(pct)+'%'; if(text!=null) $('lText').textContent=text; $('lSub').textContent=sub||''; }
   function openLoad(){ $('lRetry').hidden=true; $('scrim').classList.add('on'); $('shLoad').classList.add('on'); }
   function closeLoad(){ $('shLoad').classList.remove('on'); if(!document.querySelector('.sheet.on:not(#shLoad)')) $('scrim').classList.remove('on'); }
   function loadFail(text,retry){ $('lText').textContent=text; $('lRetry').hidden=false; $('lRetry').onclick=()=>{ $('lRetry').hidden=true; retry(); }; }
@@ -453,7 +453,7 @@ button:disabled{opacity:.4;cursor:default}
     // النسبة من الورد كله: اللي خلص قبل كده محسوب، والباقي = باقي المقطع + المقاطع الجاية
     if(wird){ total=wird.total||1; const later=segs.slice(seg+1).reduce((a,x)=>a+x.quarters.reduce((b,n)=>b+(wird.words[n]||0),0),0); done=Math.max(0,total-(rngWords.length-done)-later); }
     const pct=Math.round(done/total*100);
-    $('ppct').textContent=AR(pct)+'٪'; $('pbar').style.width=pct+'%';
+    $('ppct').textContent=AR(pct)+'%'; $('pbar').style.width=pct+'%';
     if(!wird) return;
     // الربع اللي خلص يتعلّم في آنيس
     const fresh=quarterEnds.filter(q=>t.pos>q.last&&!reported.has(q.n));
