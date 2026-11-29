@@ -125,6 +125,12 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="go">ابدأ</button>
 </section>
 
+<section class="sheet" id="shDone" aria-live="polite">
+  <h2 id="dTitle"></h2>
+  <p id="dText" style="margin:0;color:var(--text-secondary);font-size:15px;line-height:1.7"></p>
+  <button class="pbtn" id="dBtn"></button>
+</section>
+
 <script src="recite.js?v=20261129b"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
@@ -134,7 +140,8 @@ button:disabled{opacity:.4;cursor:default}
   const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
   const SAVE_KEY='anees_recite_v1', MARKS_KEY='anees_recite_marks';
   let data=null, idx=null, rc=null, spans=[], rngWords=[], pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
-  let wird=null;   // {date, key, quarters:[{n,last}]} لما الصفحة جاية من ورد آنيس
+  let wird=null;   // {date, key, phases:[{id,label,quarters,words}]} لما الصفحة جاية من ورد آنيس
+  let phase=0;     // المرحلة الحالية: الماضي القريب الأول، بعده البعيد
   const Q=new URLSearchParams(location.search);
 
   function toast(t,ms){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2600); }
@@ -150,9 +157,13 @@ button:disabled{opacity:.4;cursor:default}
     if(Q.get('wird')==='today'){
       const st=lsGet('anees_quran_v2'); const list=MushafLab.wirdFromAppState(st);
       if(list.length){
-        const quarters=list.map(w=>w.n).sort((a,b)=>a-b);
-        wird={date:(st.todaySession&&st.todaySession.date)||'', key:quarters.join(','), quarters};
-        start(quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n)));
+        const pick=kind=>list.filter(w=>w.kind===kind).map(w=>w.n).sort((a,b)=>a-b);
+        const phases=[{id:'near',label:'الماضي القريب',quarters:pick('قريب')},{id:'far',label:'الماضي البعيد',quarters:pick('بعيد')}].filter(ph=>ph.quarters.length);
+        phases.forEach(ph=>{ ph.words=MushafLab.mergeRanges(ph.quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n))).reduce((a,[x,y])=>a+y-x+1,0); });
+        wird={date:(st.todaySession&&st.todaySession.date)||'', key:phases.map(ph=>ph.id+':'+ph.quarters.join(',')).join('|'), phases};
+        const sv=lsGet(SAVE_KEY);
+        if(sv&&sv.date===wird.date&&sv.key===wird.key&&sv.phase>=0&&sv.phase<phases.length) phase=sv.phase;
+        startPhase();
         return;
       }
       $('empty').textContent='مفيش ورد النهارده في آنيس. ارجع للتطبيق وضيف محفوظك.';
@@ -169,6 +180,12 @@ button:disabled{opacity:.4;cursor:default}
     $('scrim').classList.remove('on'); $('shRange').classList.remove('on'); start(r);
   };
 
+  function startPhase(){
+    const ph=wird.phases[phase];
+    $('ptitle').textContent='تسميع '+ph.label;
+    start(ph.quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n)));
+  }
+
   // ===== بناء الصفحات =====
   function spanText(g){ const w=idx.words[g]; return data.pages[w.p-1].l[w.l].i[w.k][1]; }
   let quarterEnds=[];   // [{n, last}] آخر كلمة في كل ربع داخل النطاق
@@ -177,7 +194,7 @@ button:disabled{opacity:.4;cursor:default}
     const inSel=new Uint8Array(idx.words.length); sel.forEach(([a,b])=>{ for(let i=a;i<=b;i++) inSel[i]=1; });
     rngWords=[]; for(let i=0;i<inSel.length;i++) if(inSel[i]) rngWords.push(i);
     const pos=new Map(); rngWords.forEach((g,k)=>pos.set(g,k));
-    quarterEnds = wird ? wird.quarters.map(n=>{ const [,b]=MushafLab.rubRange(idx,LAB_QUARTERS,n); return {n,last:pos.get(b)}; }).filter(q=>q.last!==undefined) : [];
+    quarterEnds = wird ? wird.phases[phase].quarters.map(n=>{ const [,b]=MushafLab.rubRange(idx,LAB_QUARTERS,n); return {n,last:pos.get(b)}; }).filter(q=>q.last!==undefined) : [];
     pageList=[...new Set(rngWords.map(i=>idx.words[i].p))].sort((a,b)=>a-b);
     const gmap=new Map(); let g=0;
     data.pages.forEach((pg,pi)=>pg.l.forEach((ln,li)=>{ if(ln.t==='l') ln.i.forEach((it,k)=>{ if(it[0]===0) gmap.set((pi+1)+'_'+li+'_'+k,g++); }); }));
@@ -207,16 +224,17 @@ button:disabled{opacity:.4;cursor:default}
     });
     const refs=rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; });
     rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),mistake:onMistake,done:onDone});
-    vis=new Array(rngWords.length).fill(null); queue=[];
+    clearTimeout(qTimer); qTimer=null; vis=new Array(rngWords.length).fill(null); queue=[];
     // نكمل من مكان ما وقف النهارده
     let resumed=false;
-    if(wird){ const sv=lsGet(SAVE_KEY); if(sv&&sv.date===wird.date&&sv.key===wird.key&&sv.snap){ instant=true; resumed=rc.restore(sv.snap); instant=false; reported=new Set(sv.reported||[]); } }
+    if(wird){ const sv=lsGet(SAVE_KEY); if(sv&&sv.date===wird.date&&sv.key===wird.key){ reported=new Set(sv.reported||[]); if(sv.phase===phase&&sv.snap){ instant=true; resumed=rc.restore(sv.snap); instant=false; } } }
     toast(resumed?'هنكمل من مكان ما وقفت.':'بحمّل خط المصحف...');
     const fl=pageList.map(p=>data.pages[p-1].f);
     loadFonts(fl).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl))).then(ok=>{
       if(!ok) toast('تعذّر تحميل خط المصحف. اتأكد من النت وافتح الصفحة تاني.');
       else if(!resumed) toast('جاهز. اضغط المايك وابدأ.');
       showPage(pageOfPos()); instant=true; render(); instant=false;
+      if(rc.track.done) onDone();   // المرحلة كانت خلصت قبل كده
     });
   }
 
@@ -284,7 +302,9 @@ button:disabled{opacity:.4;cursor:default}
     const i=pageOfPos(); if(i!==cur&&!queue.length) showPage(i);
   }
   function progress(){
-    const t=rc.track, n=rngWords.length||1, pct=Math.round(Math.min(t.pos,n)/n*100);
+    const t=rc.track; let done=Math.min(t.pos,rngWords.length), total=rngWords.length||1;
+    if(wird){ total=wird.phases.reduce((a,ph)=>a+ph.words,0)||1; done+=wird.phases.slice(0,phase).reduce((a,ph)=>a+ph.words,0); }
+    const pct=Math.round(done/total*100);
     $('ppct').textContent=AR(pct)+'٪'; $('pbar').style.width=pct+'%';
     if(!wird) return;
     // الربع اللي خلص يتعلّم في آنيس
@@ -295,8 +315,22 @@ button:disabled{opacity:.4;cursor:default}
     lsSet(MARKS_KEY,{date:wird.date,quarters:[...new Set([...prev,...fresh.map(q=>q.n)])]});
     if(!t.done) toast(fresh.length===1?'خلّصت ربع، واتعلّم في آنيس ✓':'خلّصت '+AR(fresh.length)+' أرباع، واتعلّموا في آنيس ✓');
   }
-  function save(){ if(wird) lsSet(SAVE_KEY,{date:wird.date,key:wird.key,snap:rc.track.snapshot(),reported:[...reported]}); }
-  function onDone(){ toast('خلّصت ورد النهارده، ما شاء الله.',5000); }
+  function save(){ if(wird) lsSet(SAVE_KEY,{date:wird.date,key:wird.key,phase,snap:rc.track.snapshot(),reported:[...reported]}); }
+  // نهاية المرحلة: رسالة من تحت
+  function sheet(title,text,btn,fn){ clearTimeout(toast.t); $('toast').style.display='none'; $('dTitle').textContent=title; $('dText').textContent=text; $('dBtn').textContent=btn; $('dBtn').onclick=fn; $('scrim').classList.add('on'); $('shDone').classList.add('on'); }
+  function closeSheet(){ $('scrim').classList.remove('on'); $('shDone').classList.remove('on'); }
+  function onDone(){
+    if(rc) rc.stop(); setAlert(false);
+    if(!wird){ toast('خلّصت، ما شاء الله.',4000); return; }
+    const next=wird.phases[phase+1];
+    if(next){
+      sheet('أتممت '+wird.phases[phase].label,'بارك الله فيك. يلا نكمل تسميع '+next.label+'.','ابدأ '+next.label,()=>{
+        closeSheet(); phase++; lsSet(SAVE_KEY,{date:wird.date,key:wird.key,phase,snap:null,reported:[...reported]}); startPhase();
+      });
+    } else {
+      sheet('تبارك الله فيك','أتممت وردك اليوم. جعله الله في ميزان حسناتك.','الرجوع للرئيسية',()=>{ location.href='../?from=recite'; });
+    }
+  }
 
   // ===== الغلط: خط أحمر + صوت خفيف =====
   let actx=null;
