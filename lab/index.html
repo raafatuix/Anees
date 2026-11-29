@@ -60,6 +60,12 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes pop{0%{opacity:0;transform:translateY(3px)}100%{opacity:1;transform:none}}
 @keyframes sh{25%{transform:translateX(4px)}75%{transform:translateX(-4px)}}
 .mk{flex:none;display:inline-block}
+.skel{position:absolute;inset:0;padding:44px 22px 40px;display:none;flex-direction:column;justify-content:space-between}
+.stage.loading .skel{display:flex}
+.stage.loading .pg,.stage.loading .empty{visibility:hidden}
+.sk-row{display:flex;gap:8px;height:14px}
+.sk-row i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--bg-surface-alt) 0%,#EBE9E3 40%,var(--bg-surface-alt) 80%);background-size:300% 100%;animation:shimmer 1.4s ease-in-out infinite}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:-50% 0}}
 .empty{margin:auto;color:var(--text-secondary);text-align:center;padding:24px;font-size:16px}
 /* تنبيه الغلط: chip أحمر فوق الأزرار */
 .errchip{position:absolute;top:-46px;left:50%;transform:translateX(-50%) translateY(6px);background:var(--color-error);color:#fff;border-radius:999px;padding:7px 18px;font-size:15px;font-weight:500;box-shadow:var(--shadow-dock);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;white-space:nowrap}
@@ -96,7 +102,7 @@ button:disabled{opacity:.4;cursor:default}
 .sheet select,.sheet input{font:inherit;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--bg-surface);min-height:44px}
 .sheet input{width:84px}
 .pbtn{min-height:50px;width:100%;border-radius:999px;border:0;background:var(--color-primary);color:#fff;font-size:16px;font-weight:500;margin-top:10px}
-@media (prefers-reduced-motion:reduce){.w,.w.pop,.w.bad,.mic.rec::after{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.w,.w.pop,.w.bad,.mic.rec::after,.sk-row i{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -108,7 +114,7 @@ button:disabled{opacity:.4;cursor:default}
   </div>
 </header>
 
-<main class="stage" id="stage"><div class="empty" id="empty">بحمّل المصحف...</div></main>
+<main class="stage loading" id="stage"><div class="empty" id="empty">بحمّل المصحف...</div></main>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -172,6 +178,18 @@ button:disabled{opacity:.4;cursor:default}
   function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(_){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }
 
+  // ===== Skeleton: 15 سطر متقطعة بأطراف دايرية لحد ما خط المصحف يتحمّل =====
+  function skeleton(){
+    const sk=document.createElement('div'); sk.className='skel'; sk.setAttribute('aria-hidden','true');
+    for(let r=0;r<15;r++){ const row=document.createElement('div'); row.className='sk-row'; let left=100; const n=3+((r*7)%4);
+      for(let i=0;i<n;i++){ const w=i===n-1?left:Math.max(8,Math.round(left/(n-i)*(0.7+((r+i)*13%7)/10))); left-=w; const seg=document.createElement('i'); seg.style.flex='0 0 calc('+w+'% - 8px)'; seg.style.animationDelay=(r*40)+'ms'; row.appendChild(seg); }
+      sk.appendChild(row); }
+    return sk;
+  }
+  let fontsReady=false;
+  function setLoading(on){ fontsReady=!on; $('stage').classList.toggle('loading',on); if(on&&!$('stage').querySelector('.skel')) $('stage').appendChild(skeleton()); }
+  setLoading(true);
+
   // ===== شاشة التحميل: المصحف ← الخط ← محرك الصوت =====
   const L={mushaf:[0,25],fonts:[25,40],engine:[40,100]};
   function loading(step,frac,text,sub){ const [a,b]=L[step]; const pct=Math.round(a+(b-a)*Math.max(0,Math.min(1,frac))); $('lBar').style.width=pct+'%'; $('lPct').textContent=AR(pct)+'٪'; if(text!=null) $('lText').textContent=text; $('lSub').textContent=sub||''; }
@@ -222,7 +240,7 @@ button:disabled{opacity:.4;cursor:default}
         return;
       }
       $('empty').textContent='مفيش ورد النهارده في آنيس. ارجع للتطبيق وضيف محفوظك.';
-      closeLoad(); return;
+      setLoading(false); closeLoad(); return;
     }
     // فتح مباشر من غير ورد: اختيار نطاق (للتجربة بس)
     $('ptitle').textContent='تسميع';
@@ -253,7 +271,7 @@ button:disabled{opacity:.4;cursor:default}
     pageList=[...new Set(rngWords.map(i=>idx.words[i].p))].sort((a,b)=>a-b);
     const gmap=new Map(); let g=0;
     data.pages.forEach((pg,pi)=>pg.l.forEach((ln,li)=>{ if(ln.t==='l') ln.i.forEach((it,k)=>{ if(it[0]===0) gmap.set((pi+1)+'_'+li+'_'+k,g++); }); }));
-    const stage=$('stage'); stage.innerHTML=''; pageEls.clear(); spans=new Array(rngWords.length);
+    const stage=$('stage'); stage.innerHTML=''; setLoading(true); pageEls.clear(); spans=new Array(rngWords.length);
     pageList.forEach(p=>{
       const P=data.pages[p-1], info=pageInfo(p);
       const pg=document.createElement('section'); pg.className='pg'+(p<=2?' narrow':''); pg.dataset.p=p; pg.style.setProperty('--pf',"'"+P.f+"','AmiriQuran'");
@@ -288,7 +306,7 @@ button:disabled{opacity:.4;cursor:default}
     const tryFonts=()=>loadFonts(fl,f=>loading('fonts',f,'بحمّل خط المصحف...')).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl)));
     const go=()=>tryFonts().then(ok=>{
       if(!ok){ loadFail('تعذّر تحميل خط المصحف. اتأكد من النت.',go); return; }
-      showPage(pageOfPos()); instant=true; render(); instant=false;
+      setLoading(false); showPage(pageOfPos()); instant=true; render(); instant=false;
       prepEngine(()=>{
         loading('engine',1,resumed?'هنكمل من مكان ما وقفت.':'جاهز، اضغط المايك وابدأ.');
         setTimeout(()=>{ closeLoad(); if(rc.track.done) onDone(); },700);   // المرحلة كانت خلصت قبل كده
@@ -358,7 +376,7 @@ button:disabled{opacity:.4;cursor:default}
     markCur(); if(!t.lastErr){ setAlert(false); clearTimeout(onMistake.t); }
     progress(); save();
     if(t.done) return;
-    const i=pageOfPos(); if(i!==cur&&!queue.length) showPage(i);
+    const i=pageOfPos(); if(fontsReady&&i!==cur&&!queue.length) showPage(i);
   }
   function progress(){
     const t=rc.track; let done=Math.min(t.pos,rngWords.length), total=rngWords.length||1;
