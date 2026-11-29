@@ -13,7 +13,10 @@
   const PULLBACK = 3;
   // المحرك بيعتبر الكلمة «آخر كلمة اتقالت» من أول ما يسمع بدايتها. فالكلمة متتكشفش غير لما:
   // يبدأ اللي بعدها، أو يعدّي SETTLE_MS على نفس الكلمة (القارئ خلّصها ووقف). تقديري.
-  const SETTLE_MS = 1200;  // آخر كلمة في الآية أو في الورد بس: تظهر لو القارئ وقف عندها المدة دي
+  const SETTLE_MS = 1200;  // آخر كلمة في الآية أو في الورد: تظهر لو القارئ وقف عندها المدة دي
+  // أي كلمة تانية: تظهر لو القارئ وقف عندها PAUSE_MS والمحرك ماسك المكان وواثق فيها (عشان ميحسش إنها هنّجت).
+  // لو طلعت غلط بعد كده، المحرك بيأكد لما اللي بعدها يبدأ والصفحة بترجع لها (PULLBACK). الأرقام تقديرية.
+  const PAUSE_MS = 1000, PAUSE_CONF = 0.75;
   // الكلمة متتكشفش غير لما اللي بعدها يبدأ، وبعدها نستنى GRACE_MS: المحرك بيشك في الكلمة الغلط
   // ساعة ما الكلمة اللي بعدها تبدأ، فلو شك فيها في المهلة دي الصفحة تقف عندها. تقديري.
   const GRACE_MS = 350;
@@ -137,7 +140,7 @@
       if (m) { try { await m.stop(); } catch (_) {} }
     }
 
-    let head = -1, headTimer = null, pendTo = -1, pendTimer = null;
+    let head = -1, headTimer = null, pendTo = -1, pendTimer = null, headSure = false;
     function afterMove() {
       if (track.done) { stop(); ui.done && ui.done(); return; }
       if (want && segs[seg] && track.pos > segs[seg].end) nextSegment();
@@ -147,11 +150,15 @@
     function isEnd(k) { const r = refs[k], nx = refs[k + 1]; return !nx || nx.a !== r.a || nx.s !== r.s; }
     function settle() {
       headTimer = null;
-      if (head >= 0 && head === track.pos && !track.gated && !track.sus.has(head) && track.heard(head)) { ui.render(); afterMove(); }
+      if (head < 0 || head !== track.pos || track.gated || track.sus.has(head)) return;
+      if (!isEnd(head) && !headSure) return;              // في نص الآية: لازم المحرك يكون واثق
+      if (track.heard(head)) { ui.render(); afterMove(); }
     }
-    function setHead(k) {
-      if (k === head) return;
-      head = k; clearTimeout(headTimer); headTimer = isEnd(k) ? setTimeout(settle, SETTLE_MS) : null;
+    // sure: آخر حدث كان مقفول على الكلمة دي بثقة عالية
+    function setHead(k, sure) {
+      if (k === head) { if (sure && !headSure) { headSure = true; if (!headTimer) headTimer = setTimeout(settle, PAUSE_MS); } return; }
+      head = k; headSure = !!sure; clearTimeout(headTimer);
+      headTimer = setTimeout(settle, isEnd(k) ? SETTLE_MS : PAUSE_MS);
     }
     // نوقف عند الكلمة k: اللي قبلها يظهر، وهي تتعلّم غلط
     function stopAt(k, kind) {
@@ -187,11 +194,11 @@
           if (track.gated) {
             if (k === p) moved = track.heard(k);           // صلّح الكلمة الغلط: تظهر على طول
           } else if (k === p) {
-            setHead(k);                                     // بينطقها دلوقتي: نستنى اللي بعدها
+            setHead(k, locked && c.confidence >= PAUSE_CONF);   // بينطقها دلوقتي: نستنى اللي بعدها أو وقفة
           } else if (locked && k - p > MAX_STEP + 1) {
             moved = stopAt(p, 'الكلمة دي مش واضحة');
           } else {
-            schedule(k - 1); setHead(k);                    // بدأ الكلمة k: اللي قبلها يظهروا بعد المهلة
+            schedule(k - 1); setHead(k, locked && c.confidence >= PAUSE_CONF);   // بدأ الكلمة k: اللي قبلها يظهروا بعد المهلة
           }
           if (moved || locked) break;
         }
