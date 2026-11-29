@@ -204,15 +204,13 @@
 
     async function start() {
       if (want || busy || track.done) return;
-      want = true; busy = true; ui.mic(true);
+      want = true; busy = true;
       try {
-        if (!tilawa) {
-          ui.status('بحمّل محرك الصوت (مرة واحدة)...');
-          tilawa = await engine(p => ui.status('بحمّل محرك الصوت: ' + Math.round((p.fraction || 0) * 100) + '%' + (p.fromCache ? ' (من الجهاز)' : '')));
-        }
+        if (!tilawa) tilawa = await engine(ui.progress || (() => {}));
         if (!want) return;
         await openSegment();
-        ui.status('بسمعك. اقرأ على طول، الكلمة بتظهر بعد ما تقولها بلحظة.');
+        ui.mic(true);                                       // الأنيميشن بيبدأ بس لما المايك يشتغل فعلًا
+        ui.listening && ui.listening();
       } catch (err) { fail(err); }
       finally { busy = false; }
     }
@@ -233,6 +231,8 @@
     };
   }
 
-  const api = { createTrack, createReciter, KIND };
+  // تحميل المحرك مسبقًا (شاشة التحميل)
+  function preload(onProgress) { return engine(onProgress); }
+  const api = { createTrack, createReciter, preload, KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabRecite = api;
 })(typeof window !== 'undefined' ? window : globalThis);
