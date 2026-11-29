@@ -87,6 +87,7 @@ input[type=text]{flex:1;min-width:0}
 <body>
 <header class="head">
   <button class="ibtn" id="gear" aria-label="الضبط"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+  <a class="ibtn" id="backApp" href="../" aria-label="رجوع لآنيس" hidden style="color:inherit"><svg viewBox="0 0 24 24" style="fill:none"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <div class="hbox"><div class="hsur" id="hsur">—</div><div class="hinf" id="hinf">اختار النطاق من زرار الكتاب</div></div>
 </header>
 
@@ -140,6 +141,8 @@ input[type=text]{flex:1;min-width:0}
   const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
   let data=null, idx=null, rc=null, spans=[], rngWords=[], mode='app', picked=new Set(), pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
 
+  const Q=new URLSearchParams(location.search);
+  if(Q.get('from')==='app') $('backApp').hidden=false;
   function toast(t){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',2600); }
   function setStatus(t){ toast(t); }
 
@@ -157,7 +160,10 @@ input[type=text]{flex:1;min-width:0}
     const appWird=MushafLab.wirdFromAppState(st), box=$('appChips'); box.innerHTML='';
     if(!appWird.length){ $('appNote').textContent='مفيش ورد متسجّل في التطبيق على المتصفح ده. اختار ربع أو صفحات.'; setMode('rub'); }
     else { appWird.forEach(w=>{ picked.add(w.n); const b=document.createElement('button'); b.className='cp on'; b.textContent='الربع '+AR(w.n)+' · '+w.kind; b.onclick=()=>{ picked.has(w.n)?picked.delete(w.n):picked.add(w.n); b.classList.toggle('on'); }; box.appendChild(b); }); $('appNote').textContent='ورد اليوم من آنيس: '+appWird.length+' أرباع. شيل اللي مش عايزه.'; }
-    $('empty').textContent='اضغط زرار الكتاب لاختيار النطاق.'; openSheet('shRange');
+    $('empty').textContent='اضغط زرار الكتاب لاختيار النطاق.';
+    // جاي من آنيس بزرار «سمّع ورد النهارده»: نبدأ على ورد اليوم كله على طول
+    if(Q.get('wird')==='today'){ if(appWird.length){ setMode('app'); start(); return; } toast('مفيش ورد النهارده في آنيس على المتصفح ده.'); }
+    openSheet('shRange');
   }
   function setMode(m){ mode=m; ['App','Rub','Pg'].forEach(k=>{ $('t'+k).classList.toggle('on',m===k.toLowerCase()); $('p'+k).hidden=(m!==k.toLowerCase()); }); }
   $('tApp').onclick=()=>setMode('app'); $('tRub').onclick=()=>setMode('rub'); $('tPg').onclick=()=>setMode('pg');

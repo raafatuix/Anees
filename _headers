@@ -1,0 +1,5 @@
+# Cloudflare Pages بس (GitHub Pages بيتجاهل الملف ده): البيتا متتأرشفش
+https://beta.aneesapp.live/*
+  X-Robots-Tag: noindex
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

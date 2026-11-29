@@ -15,6 +15,23 @@
 
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json" />
+  <script>
+    // النسخة التجريبية: beta.aneesapp.live أو معاينات Cloudflare أو التجربة المحلية.
+    // نفس الكود بيترفع على اللايف، والميزات التجريبية مش بتظهر هناك.
+    window.ANEES_BETA = /^beta\.|\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
+    if (window.ANEES_BETA) {
+      document.title = 'تجريبي · ' + document.title;
+      document.querySelector('link[rel="manifest"]').href = 'manifest-beta.json';
+      var r = document.createElement('meta'); r.name = 'robots'; r.content = 'noindex'; document.head.appendChild(r);
+      document.addEventListener('DOMContentLoaded', function () {
+        var b = document.createElement('div');
+        b.textContent = 'نسخة تجريبية';
+        b.setAttribute('aria-hidden', 'true');
+        b.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:8px;z-index:9999;padding:2px 10px;border-radius:999px;background:#B3261E;color:#fff;font:600 12px/20px system-ui,sans-serif;pointer-events:none;opacity:.9';
+        document.body.appendChild(b);
+      });
+    }
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2320211F'/%3E%3Cpath d='M58 24c-11.5 3.2-19.5 13.7-19.5 26s8 22.8 19.5 26c-3.5 1.5-7.4 2.3-11.5 2.3-15.6 0-28.3-12.7-28.3-28.3S30.9 21.7 46.5 21.7c4.1 0 8 .8 11.5 2.3z' fill='%23F49B68'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="icon-192.png" />
 
@@ -2331,6 +2348,16 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
+
+            ${window.ANEES_BETA && summary.totalToday > 0 ? `
+              <!-- تجريبي: تسميع ورد اليوم بالصوت على الصفحة المخفية -->
+              <button onclick="location.href='lab/?wird=today&from=app'" class="w-full mt-3 py-3.5 px-5 rounded-full border ds-border ds-text-primary font-medium text-[16px] flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm6-3a6 6 0 0 1-12 0m6 6v3" />
+                </svg>
+                <span>سمّع ورد النهارده</span>
+              </button>
+            ` : ''}
           </div>
 
           <!-- 3 KPI Cards Row (أيام الالتزام | الختمات | المحفوظ) -->
