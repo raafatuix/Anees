@@ -132,7 +132,7 @@ input[type=text]{flex:1;min-width:0}
   <p class="note">الموديل: Tilawa (CC BY 4.0)، متدرّب على tlog من Tarteel وQUA من QUD Technologies.</p>
 </section>
 
-<script src="recite.js?v=20261125g"></script>
+<script src="recite.js?v=20261129a"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -210,12 +210,13 @@ input[type=text]{flex:1;min-width:0}
     rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),trace:showTrace,mistake:onMistake,done:()=>toast('خلّصت النطاق، ما شاء الله.')});
     renderLog(); setAlert(false);
     closeSheets(); toast('بحمّل خط المصحف...');
-    loadFonts(pageList.map(p=>data.pages[p-1].f)).then(ok=>{ if(!ok) toast('تعذّر تحميل خط المصحف، هعرض بخط بديل.'); else toast('جاهز. اضغط زرار المايك وابدأ.'); showPage(0); render(); });
+    const fl=pageList.map(p=>data.pages[p-1].f);
+    loadFonts(fl).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl))).then(ok=>{ if(!ok) toast('تعذّر تحميل خط المصحف. اتأكد من النت وافتح الصفحة تاني.'); else toast('جاهز. اضغط زرار المايك وابدأ.'); showPage(0); render(); });
   }
 
   const FONT_BASE=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'fonts/':'https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0/fonts-woff2/';
   const fontP={};
-  function loadFont(name){ if(!fontP[name]){ const file=name==='QCF4_QBSML'?name:name+'_W'; const ff=new FontFace(name,'url('+FONT_BASE+file+'.woff2)'); fontP[name]=ff.load().then(f=>{ document.fonts.add(f); return true; }).catch(()=>false); } return fontP[name]; }
+  function loadFont(name){ if(!fontP[name]){ const file=name==='QCF4_QBSML'?name:name+'_W'; const ff=new FontFace(name,'url('+FONT_BASE+file+'.woff2)'); fontP[name]=ff.load().then(f=>{ document.fonts.add(f); return true; }).catch(()=>{ delete fontP[name]; return false; }); } return fontP[name]; }
   function loadFonts(list){ return Promise.all([...new Set([...list,'QCF4_QBSML'])].map(loadFont)).then(r=>r.every(Boolean)); }
 
   // ضبط الخط: كل سطر يتمدّد لحد ما يملا العرض (زي المصحف)، وارتفاع السطر = ارتفاع الصفحة ÷ 15

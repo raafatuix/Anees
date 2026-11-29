@@ -1,5 +1,5 @@
 // غيّر رقم الإصدار ده مع كل رفع، عشان الكاش القديم يتمسح
-const CACHE_NAME = 'anees-quran-v21';
+const CACHE_NAME = 'anees-quran-v22';
 
 // الملفات اللي التطبيق محتاجها عشان يشتغل من غير نت
 const ASSETS = [
@@ -40,6 +40,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // صفحة التسميع (lab) ليها ملفاتها الكبيرة (المكتبة والمصحف)، فالمتصفح يجيبها مباشرة من غير الكاش ده
+  if (url.pathname.startsWith('/lab/')) return;
 
   // الصفحة نفسها: من النت الأول عشان التحديثات توصل فوراً، والنسخة المحفوظة لو مفيش نت
   if (req.mode === 'navigate') {

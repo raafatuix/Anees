@@ -12,7 +12,7 @@
   const MAX_STEP = 3;    // أقصى عدد كلمات يتكشف في حدث واحد (المحرك ممكن يبعت أكتر من كلمة مرة واحدة)
   const PULLBACK = 3;    // لو خطأ اتأكد على كلمة ظهرت من شوية، نرجع لها ونخبّي اللي بعدها
   let libP = null, tilawaP = null;
-  function lib() { return libP || (libP = import(new URL(BUNDLE, document.baseURI).href)); }
+  function lib() { return libP || (libP = import(new URL(BUNDLE, document.baseURI).href).catch(e => { libP = null; throw e; })); }
   function engine(onProgress) {
     if (!tilawaP) {
       tilawaP = lib().then(m => m.createTilawa({ onProgress })).catch(e => { tilawaP = null; throw e; });
@@ -161,6 +161,7 @@
       else if (r === 'unavailable') ui.status('مفيش مايك متاح، يمكن تطبيق تاني ماسكه.');
       else if (r === 'insecure-context') ui.status('المايك محتاج https.');
       else if (err && err.name === 'TilawaLoadError') ui.status('تعذّر تحميل المحرك. اتأكد من الإنترنت أول مرة.');
+      else if (err && err.name === 'TypeError') ui.status('تعذّر تحميل المحرك. اتأكد من النت واضغط المايك تاني.');
       else ui.status('خطأ في المحرك: ' + ((err && err.message) || err));
     }
 
