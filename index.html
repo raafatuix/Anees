@@ -1195,6 +1195,7 @@
       if (!task) return;
 
       task.done = !task.done;
+      if (!task.done) forgetRecitedQuarter(itemId);
       if (task.done) {
         state.cycleReviewedCount += 1;
         const poolSize = getFarPoolSize();
@@ -1219,6 +1220,7 @@
         state.todaySession.nearDoneIds.push(itemId);
       } else {
         state.todaySession.nearDoneIds.splice(idx, 1);
+        forgetRecitedQuarter(itemId);
       }
       saveState();
       if (isReviewOpen) renderReviewFullScreen();
@@ -2297,6 +2299,7 @@
           ` : ''}
 
           <!-- Main Today's Wird Card -->
+          ${window.ANEES_BETA ? renderWirdCardBeta(summary, isAllCompleted, farPoolEmpty) : `
           <div class="ds-surface-clean rounded-[28px] p-5">
             ${summary.nearItems.length === 0 ? `
               <!-- Full Quran Mode Header (Centered Big Counter without Sub-Cards) -->
@@ -2393,16 +2396,8 @@
               </svg>
             </button>
 
-            ${window.ANEES_BETA && summary.totalToday > 0 ? `
-              <!-- تجريبي: تسميع ورد اليوم بالصوت على الصفحة المخفية -->
-              <button onclick="location.href='lab/?wird=today&from=app'" class="w-full mt-3 py-3.5 px-5 rounded-full border ds-border ds-text-primary font-medium text-[16px] flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm6-3a6 6 0 0 1-12 0m6 6v3" />
-                </svg>
-                <span>سمّع ورد النهارده</span>
-              </button>
-            ` : ''}
           </div>
+          `}
 
           <!-- 3 KPI Cards Row (أيام الالتزام | الختمات | المحفوظ) -->
           <div class="grid grid-cols-3 gap-2.5 tabular-nums">
@@ -2476,10 +2471,110 @@
       `;
     }
 
+    // ===== تجريبي: كارت ورد اليوم الجديد (التسميع هو الأساس) =====
+    const RECITE_URL = 'lab/?wird=today&from=app';
+    function reciteUrl(quarter) { return quarter ? `${RECITE_URL}&start=${quarter}` : RECITE_URL; }
+    function getReciteResume() {
+      let sv = null;
+      try { sv = JSON.parse(localStorage.getItem('anees_recite_v1') || 'null'); } catch (e) {}
+      if (!sv || !sv.q || sv.date !== state.todaySession.date) return null;
+      return state.items.find(i => i.quarter === sv.q) || null;
+    }
+    function joinSurahNames(names) {
+      if (names.length <= 2) return names.join(' و');
+      return `${names.slice(0, 2).join(' و')} و${names.length - 2} سور تانية`;
+    }
+    function renderWirdCardBeta(summary, isAllCompleted, farPoolEmpty) {
+      const chev = (c) => `<svg class="w-4 h-4 shrink-0" fill="none" stroke="${c || 'currentColor'}" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>`;
+      const tick = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12l5 5 9-10" /></svg>`;
+      const carried = state.todaySession.carriedOverCount > 0 && !isAllCompleted;
+      const resumeItem = !isAllCompleted ? getReciteResume() : null;
+      const started = summary.doneToday > 0 || !!resumeItem;
+      const row = (label, done, total, section) => {
+        const full = total > 0 && done >= total;
+        return `
+          <button type="button" onclick="openReviewSession('${section}')" class="w-full px-3 py-3 rounded-2xl flex items-center justify-between text-right active:bg-black/5 transition-colors" style="min-height:44px">
+            <span class="text-[16px] font-medium ds-text-primary">${label}</span>
+            <span class="flex items-center gap-2 text-[16px] tabular-nums" style="color: ${full ? 'var(--color-success)' : 'var(--text-secondary)'};">
+              ${full ? tick : ''}<span>${done} من ${total}</span>${chev('var(--text-secondary)')}
+            </span>
+          </button>`;
+      };
+      return `
+        <div class="ds-surface-clean rounded-[28px] px-2 pt-2 flex flex-col" style="padding-bottom:16px">
+          <button type="button" onclick="openReviewSession()" aria-label="افتح ورد اليوم" class="w-full px-3 pt-3 flex flex-col gap-3 text-right active:bg-black/5 transition-colors" style="border-radius:20px;padding-bottom:14px">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-[18px] font-bold ds-text-primary">ورد اليوم</span>
+              <span class="flex items-center gap-2">
+                ${carried ? `<span class="px-2.5 py-0.5 rounded-full text-[14px] font-medium" style="background-color: var(--bg-warning-soft); color: var(--color-warning);">فيه أرباع من أمس</span>` : ''}
+                ${chev('var(--text-secondary)')}
+              </span>
+            </div>
+            <div class="flex gap-2.5 tabular-nums" style="align-items:baseline">
+              <span class="font-bold" style="font-size:34px;line-height:1;color: ${isAllCompleted ? 'var(--color-success)' : 'var(--text-primary)'};">${summary.todayPct}%</span>
+              <span class="text-[15px] ds-text-secondary">${summary.totalToday} ${summary.totalToday === 1 ? 'ربع' : summary.totalToday <= 10 ? 'أرباع' : 'ربع'}${summary.surahNames.length ? ' من ' + joinSurahNames(summary.surahNames) : ''}</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden flex" style="direction:rtl;background-color: var(--bg-surface-alt);">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${summary.todayPct}%; background-color: var(--color-success);"></div>
+            </div>
+          </button>
+          ${summary.nearItems.length > 0 ? `
+            <div style="height:1px;margin:0 12px;background-color: var(--border-subtle);"></div>
+            ${row('الماضي القريب', summary.nearDoneCount, summary.nearItems.length, 'near')}
+          ` : ''}
+          ${farPoolEmpty
+            ? `<p class="px-3 pt-1 text-[14px] ds-text-secondary" style="padding-bottom:8px">الماضي البعيد بيبدأ مع زيادة محفوظك</p>`
+            : row('الماضي البعيد', summary.farDoneCount, summary.farTasks.length, 'far')}
+          <div class="px-2 flex flex-col items-center gap-2" style="padding-top:10px">
+            ${isAllCompleted ? `
+              <button type="button" onclick="openReviewSession()" class="w-full rounded-full font-medium flex items-center justify-center gap-2.5" style="height:54px;font-size:17px;background-color: var(--bg-success-soft); color: var(--color-success);">
+                ${tick}<span>تمت مراجعة ورد اليوم</span>
+              </button>
+            ` : `
+              <button type="button" onclick="location.href='${RECITE_URL}'" class="w-full rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
+                <span>${started ? 'كمّل المراجعة' : 'ابدأ المراجعة الآن'}</span>${chev()}
+              </button>
+              ${resumeItem ? `<span class="text-[14px] ds-text-secondary">هتكمل من الربع ${resumeItem.quarter} · ${getItemSurahLabel(resumeItem)}</span>` : ''}
+            `}
+          </div>
+        </div>`;
+    }
+
+    function checkCircle(isDone) {
+      return `
+        <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200" style="background-color: ${isDone ? 'var(--color-success)' : 'var(--bg-surface-alt)'}; color: #FFFFFF;" role="checkbox" aria-checked="${isDone}">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" stroke-opacity="0.4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+          </svg>
+        </div>`;
+    }
+
+    // زرار المايك على كارت الربع: يبدأ التسميع من الربع ده
+    function reciteQuarterBtn(item) {
+      if (!window.ANEES_BETA) return '';
+      return `
+        <a href="${reciteUrl(item.quarter)}" onclick="event.stopPropagation()" aria-label="سمّع الربع ${item.quarter}" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ds-text-primary active:scale-95 transition-transform" style="background-color: var(--bg-surface-alt);">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg>
+        </a>`;
+    }
+
+    // لو المستخدم شال علامة ربع بإيده: ميرجعش يتعلّم من التسميع، ويرجع مخفي من الأول
+    function forgetRecitedQuarter(itemId) {
+      const it = state.items.find(i => i.id === itemId);
+      if (!it) return;
+      try {
+        const m = JSON.parse(localStorage.getItem(RECITE_MARKS_KEY) || 'null');
+        if (m && Array.isArray(m.quarters)) localStorage.setItem(RECITE_MARKS_KEY, JSON.stringify({ ...m, quarters: m.quarters.filter(q => q !== it.quarter) }));
+        const sv = JSON.parse(localStorage.getItem('anees_recite_v1') || 'null');
+        if (sv && sv.q === it.quarter) localStorage.removeItem('anees_recite_v1');
+      } catch (e) {}
+    }
+
     // =========================================================================
     // VIEW B: FULL-SCREEN DAILY REVIEW (الورد اليومي - MATCHING FIGMA 100%)
     // =========================================================================
-    function openReviewSession() {
+    function openReviewSession(section) {
       if (state.items.length === 0) {
         openAddModal();
         return;
@@ -2489,6 +2584,10 @@
       overlay.classList.remove('hidden');
       overlay.classList.add('flex');
       renderReviewFullScreen();
+      if (section) {
+        const el = document.getElementById(`review-${section}`);
+        if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+      }
     }
 
     function closeReviewSession() {
@@ -2536,7 +2635,7 @@
 
         <!-- Section 1: الماضي القريب -->
         ${summary.nearItems.length > 0 ? `
-          <section class="space-y-3">
+          <section id="review-near" class="space-y-3" style="scroll-margin-top:88px">
             <div class="flex items-center justify-between px-1">
               <div>
                 <h3 class="text-[18px] font-bold ds-text-primary">الماضي القريب</h3>
@@ -2551,6 +2650,7 @@
                 const rubNumFormatted = String(item.mushafRubNum).padStart(2, '0');
                 return `
                   <div onclick="toggleNearTaskDone('${item.id}')" class="ds-surface-clean rounded-[24px] p-4 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform">
+                    ${window.ANEES_BETA ? checkCircle(isDone) : ''}
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 text-[14px] font-bold ds-text-primary mb-1.5 tabular-nums">
                         <span>#${rubNumFormatted}</span>
@@ -2561,13 +2661,14 @@
                       </p>
                     </div>
 
+                    ${window.ANEES_BETA ? reciteQuarterBtn(item) : `
                     <!-- Circular Check Button on Left -->
                     <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200" style="background-color: ${isDone ? 'var(--color-success)' : 'var(--bg-surface-alt)'}; color: #FFFFFF;">
                       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="9" stroke-opacity="0.4" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
                       </svg>
-                    </div>
+                    </div>`}
                   </div>
                 `;
               }).join('')}
@@ -2576,7 +2677,7 @@
         ` : ''}
 
         <!-- Section 2: الماضي البعيد -->
-        <section class="space-y-3">
+        <section id="review-far" class="space-y-3" style="scroll-margin-top:88px">
           <div class="flex items-center justify-between px-1">
             <div>
               <h3 class="text-[18px] font-bold ds-text-primary">الماضي البعيد</h3>
@@ -2612,6 +2713,7 @@
               const rubNumFormatted = String(item.mushafRubNum).padStart(2, '0');
               return `
                 <div onclick="toggleFarTaskDone('${item.id}')" class="ds-surface-clean rounded-[24px] p-4 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform">
+                  ${window.ANEES_BETA ? checkCircle(isDone) : ''}
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 text-[14px] font-bold ds-text-primary mb-1.5 tabular-nums">
                       <span>#${rubNumFormatted}</span>
@@ -2624,7 +2726,7 @@
                       ` : ''}
                       ${task.carriedOver ? `
                         <span class="px-2 py-0.5 rounded-full text-[14px] font-bold" style="background-color: var(--bg-warning-soft); color: var(--color-warning);">
-                          مرحّل
+                          ${window.ANEES_BETA ? 'من أمس' : 'مرحّل'}
                         </span>
                       ` : ''}
                     </div>
@@ -2633,13 +2735,14 @@
                     </p>
                   </div>
 
+                  ${window.ANEES_BETA ? reciteQuarterBtn(item) : `
                   <!-- Circular Check Button on Left -->
                   <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200" style="background-color: ${isDone ? 'var(--color-success)' : 'var(--bg-surface-alt)'}; color: #FFFFFF;">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" stroke-opacity="0.4" />
                       <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
                     </svg>
-                  </div>
+                  </div>`}
                 </div>
               `;
             }).join('')}

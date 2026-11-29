@@ -263,7 +263,7 @@
       await closeSegment();
     }
     // بعد «أظهر الكلمة» أو «كنت صح» ممكن نكون عدّينا آخر السورة
-    function after() { if (want && segs[seg] && track.pos > segs[seg].end) nextSegment(); ui.render(); }
+    function after() { ui.render(); if (track.done) { stop(); ui.done && ui.done(); return; } if (want && segs[seg] && track.pos > segs[seg].end) nextSegment(); }
 
     return {
       track, log, start, stop,

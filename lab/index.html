@@ -101,6 +101,19 @@ button:disabled{opacity:.4;cursor:default}
 .sheet .r{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
 .sheet select,.sheet input{font:inherit;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--bg-surface);min-height:44px}
 .sheet input{width:84px}
+.ptitle{font:inherit;color:inherit;background:none;border:0;padding:4px 0;display:inline-flex;align-items:center;gap:4px;cursor:pointer;min-height:32px}
+.ptitle svg{width:14px;height:14px;flex:none}
+.ptitle:disabled{cursor:default}.ptitle:disabled svg{display:none}
+.grip{width:40px;height:5px;border-radius:999px;background:var(--bg-surface-alt);margin:-6px auto 12px}
+.psub{margin:-6px 0 6px;color:var(--text-secondary);font-size:14px}
+.pgrp{font-size:14px;font-weight:500;color:var(--text-secondary);padding:10px 4px 4px}
+.pq{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 8px;border-radius:16px;border:0;background:transparent;font:inherit;color:inherit;text-align:right;cursor:pointer}
+.pq .d{width:28px;height:28px;flex:none;border-radius:50%;background:var(--bg-surface-alt);display:grid;place-items:center}
+.pq .d svg{width:14px;height:14px}
+.pq .t{flex:1;font-size:16px}
+.pq .g{font-size:13px;color:var(--color-success)}
+.pq.done{opacity:.55;cursor:default}.pq.done .d{background:var(--color-success)}
+.pq.here{background:var(--bg-pill-soft)}.pq.here .g{color:var(--color-accent)}
 .pbtn{min-height:50px;width:100%;border-radius:999px;border:0;background:var(--color-primary);color:#fff;font-size:16px;font-weight:500;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.w,.w.pop,.w.bad,.mic.rec::after,.sk-row i{animation:none;transition:none}}
 </style>
@@ -109,7 +122,7 @@ button:disabled{opacity:.4;cursor:default}
 <header class="top">
   <a class="back" id="back" href="../?from=recite" aria-label="رجوع لآنيس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
   <div class="prog" aria-live="polite">
-    <div class="prog-row"><span id="ptitle">تسميع ورد اليوم</span><b id="ppct">٠٪</b></div>
+    <div class="prog-row"><button class="ptitle" id="ptitle" type="button" aria-haspopup="dialog" disabled><span id="ptxt">تسميع ورد اليوم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><b id="ppct">٠٪</b></div>
     <div class="bar"><i id="pbar"></i></div>
   </div>
 </header>
@@ -155,13 +168,20 @@ button:disabled{opacity:.4;cursor:default}
   <button class="sbtn2" id="micLater">مش دلوقتي</button>
 </section>
 
+<section class="sheet" id="shPick" role="dialog" aria-label="تبدأ منين؟">
+  <div class="grip"></div>
+  <h2>تبدأ منين؟</h2>
+  <p class="psub">الأرباع اللي خلصت مش هتتسمّع تاني.</p>
+  <div id="pList"></div>
+</section>
+
 <section class="sheet" id="shDone" aria-live="polite">
   <h2 id="dTitle"></h2>
   <p id="dText" style="margin:0;color:var(--text-secondary);font-size:15px;line-height:1.7"></p>
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130d"></script>
+<script src="recite.js?v=20261130e"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -170,8 +190,8 @@ button:disabled{opacity:.4;cursor:default}
   const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
   const SAVE_KEY='anees_recite_v1', MARKS_KEY='anees_recite_marks';
   let data=null, idx=null, rc=null, spans=[], rngWords=[], pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
-  let wird=null;   // {date, key, phases:[{id,label,quarters,words}]} لما الصفحة جاية من ورد آنيس
-  let phase=0;     // المرحلة الحالية: الماضي القريب الأول، بعده البعيد
+  let wird=null;   // {date, key, all:[{n,kind}], words:{n:عدد الكلمات}, total} لما الصفحة جاية من ورد آنيس
+  let segs=[], seg=0;  // مقاطع التسميع بالترتيب: كل مقطع أرباع متتالية من نوع واحد (قريب/بعيد)
   const Q=new URLSearchParams(location.search);
 
   function toast(t,ms){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2600); }
@@ -230,12 +250,12 @@ button:disabled{opacity:.4;cursor:default}
     if(Q.get('wird')==='today'){
       const st=lsGet('anees_quran_v2'); const list=MushafLab.wirdFromAppState(st);
       if(list.length){
-        const pick=kind=>list.filter(w=>w.kind===kind).map(w=>w.n).sort((a,b)=>a-b);
-        const phases=[{id:'near',label:'الماضي القريب',quarters:pick('قريب')},{id:'far',label:'الماضي البعيد',quarters:pick('بعيد')}].filter(ph=>ph.quarters.length);
-        phases.forEach(ph=>{ ph.words=MushafLab.mergeRanges(ph.quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n))).reduce((a,[x,y])=>a+y-x+1,0); });
-        wird={date:(st.todaySession&&st.todaySession.date)||'', key:phases.map(ph=>ph.id+':'+ph.quarters.join(',')).join('|'), phases};
-        const sv=lsGet(SAVE_KEY);
-        if(sv&&sv.date===wird.date&&sv.key===wird.key&&sv.phase>=0&&sv.phase<phases.length) phase=sv.phase;
+        const words={}; let total=0;
+        list.forEach(w=>{ const [a,b]=MushafLab.rubRange(idx,LAB_QUARTERS,w.n); words[w.n]=b-a+1; total+=b-a+1; });
+        wird={date:(st.todaySession&&st.todaySession.date)||'', key:list.map(w=>w.kind+w.n).join(','), all:list, words, total};
+        buildSegs(+Q.get('start')||0); seg=0;
+        $('ptitle').disabled=false;
+        if(!segs.length){ setLoading(false); closeLoad(); $('empty').textContent='ما شاء الله، ورد النهارده كله خلص.'; finished(); return; }
         startPhase();
         return;
       }
@@ -243,7 +263,7 @@ button:disabled{opacity:.4;cursor:default}
       setLoading(false); closeLoad(); return;
     }
     // فتح مباشر من غير ورد: اختيار نطاق (للتجربة بس)
-    $('ptitle').textContent='تسميع';
+    $('ptxt').textContent='تسميع';
     $('empty').textContent='اختار النطاق.'; closeLoad(); $('scrim').classList.add('on'); $('shRange').classList.add('on');
   }
   $('go').onclick=()=>{
@@ -253,11 +273,56 @@ button:disabled{opacity:.4;cursor:default}
     $('shRange').classList.remove('on'); openLoad(); start(r);
   };
 
-  function startPhase(){
-    const ph=wird.phases[phase];
-    $('ptitle').textContent='تسميع '+ph.label;
-    start(ph.quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n)));
+  // اللي خلص النهارده: متعلّم في آنيس، أو اتسمّع ولسه آنيس متفتحش
+  function doneSet(){
+    const out=new Set(), st=lsGet('anees_quran_v2')||{}, ts=st.todaySession||{};
+    const q=new Map((st.items||[]).map(i=>[i.id,i.quarter]));
+    (ts.nearDoneIds||[]).forEach(id=>{ if(q.has(id)) out.add(q.get(id)); });
+    (ts.farTasks||[]).forEach(t=>{ if(t.done&&q.has(t.itemId)) out.add(q.get(t.itemId)); });
+    const m=lsGet(MARKS_KEY); if(m&&m.date===wird.date&&Array.isArray(m.quarters)) m.quarters.forEach(n=>out.add(n));
+    return out;
   }
+  const LABEL={near:'الماضي القريب',far:'الماضي البعيد'};
+  const kindOf=n=>{ const w=wird.all.find(x=>x.n===n); return w?(w.kind==='قريب'?'near':'far'):null; };
+  // الترتيب: القريب ثم البعيد. لو بدأ من ربع معيّن: يكمل نوعه لآخره، بعدين النوع التاني، بعدين اللي فاته قبل الربع ده
+  function buildSegs(startQ){
+    const done=doneSet(), sk=startQ?kindOf(startQ):null;
+    const todo=id=>wird.all.filter(w=>(w.kind==='قريب'?'near':'far')===id).map(w=>w.n).filter(n=>!done.has(n)||n===startQ).sort((a,b)=>a-b);
+    const first=sk||(todo('near').length?'near':'far'), other=first==='near'?'far':'near', A=todo(first);
+    segs=[{id:first,quarters:sk?A.filter(n=>n>=startQ):A},{id:other,quarters:todo(other)},{id:first,quarters:sk?A.filter(n=>n<startQ):[],more:true}]
+      .filter(x=>x.quarters.length).map(x=>({...x,label:(x.more?'باقي ':'')+LABEL[x.id]}));
+  }
+  function startPhase(){
+    $('ptxt').textContent='تسميع '+segs[seg].label;
+    start(segs[seg].quarters.map(n=>MushafLab.rubRange(idx,LAB_QUARTERS,n)));
+  }
+
+  // ===== اختيار الربع: من العنوان =====
+  function curQuarter(){ if(!rc||rc.track.done) return null; const p=rc.track.pos; const q=quarterEnds.find(x=>p>=x.first&&p<=x.last); return q?q.n:null; }
+  function openPick(){
+    if(!wird) return;
+    const done=doneSet(), here=curQuarter(), L=$('pList'); L.innerHTML='';
+    const tick='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+    [['قريب','الماضي القريب'],['بعيد','الماضي البعيد']].forEach(([k,lab])=>{
+      const qs=wird.all.filter(w=>w.kind===k).map(w=>w.n).sort((a,b)=>a-b); if(!qs.length) return;
+      const h=document.createElement('div'); h.className='pgrp'; h.textContent=lab; L.appendChild(h);
+      qs.forEach(n=>{
+        const b=document.createElement('button'); b.type='button'; const isD=done.has(n)&&n!==here, isH=n===here;
+        b.className='pq'+(isD?' done':'')+(isH?' here':''); if(isD){ b.disabled=true; b.setAttribute('aria-disabled','true'); }
+        const q=LAB_QUARTERS[n-1];
+        b.innerHTML='<span class="d">'+tick+'</span><span class="t"></span><span class="g">'+(isD?'خلص':isH?'هنا وقفت':'')+'</span>';
+        b.querySelector('.t').textContent='الربع '+AR(n)+' · '+data.names[q[0]]+' '+AR(q[1]);
+        b.onclick=()=>{ closePick(); if(isH) return; if(rc) rc.stop(); buildSegs(n); seg=0;
+          try{ const u=new URL(location.href); u.searchParams.set('start',n); history.replaceState(null,'',u); }catch(_){}
+          openLoad(); startPhase(); };
+        L.appendChild(b);
+      });
+    });
+    $('scrim').classList.add('on'); $('shPick').classList.add('on');
+  }
+  function closePick(){ $('shPick').classList.remove('on'); if(!document.querySelector('.sheet.on')) $('scrim').classList.remove('on'); }
+  $('ptitle').onclick=openPick;
+  $('scrim').addEventListener('click',()=>{ if($('shPick').classList.contains('on')) closePick(); });
 
   // ===== بناء الصفحات =====
   function spanText(g){ const w=idx.words[g]; return data.pages[w.p-1].l[w.l].i[w.k][1]; }
@@ -267,7 +332,7 @@ button:disabled{opacity:.4;cursor:default}
     const inSel=new Uint8Array(idx.words.length); sel.forEach(([a,b])=>{ for(let i=a;i<=b;i++) inSel[i]=1; });
     rngWords=[]; for(let i=0;i<inSel.length;i++) if(inSel[i]) rngWords.push(i);
     const pos=new Map(); rngWords.forEach((g,k)=>pos.set(g,k));
-    quarterEnds = wird ? wird.phases[phase].quarters.map(n=>{ const [,b]=MushafLab.rubRange(idx,LAB_QUARTERS,n); return {n,last:pos.get(b)}; }).filter(q=>q.last!==undefined) : [];
+    quarterEnds = wird ? segs[seg].quarters.map(n=>{ const [a,b]=MushafLab.rubRange(idx,LAB_QUARTERS,n); return {n,first:pos.get(a),last:pos.get(b)}; }).filter(q=>q.last!==undefined) : [];
     pageList=[...new Set(rngWords.map(i=>idx.words[i].p))].sort((a,b)=>a-b);
     const gmap=new Map(); let g=0;
     data.pages.forEach((pg,pi)=>pg.l.forEach((ln,li)=>{ if(ln.t==='l') ln.i.forEach((it,k)=>{ if(it[0]===0) gmap.set((pi+1)+'_'+li+'_'+k,g++); }); }));
@@ -300,7 +365,12 @@ button:disabled{opacity:.4;cursor:default}
     clearTimeout(qTimer); qTimer=null; vis=new Array(rngWords.length).fill(null); queue=[];
     // نكمل من مكان ما وقف النهارده
     let resumed=false;
-    if(wird){ const sv=lsGet(SAVE_KEY); if(sv&&sv.date===wird.date&&sv.key===wird.key){ reported=new Set(sv.reported||[]); if(sv.phase===phase&&sv.snap){ instant=true; resumed=rc.restore(sv.snap); instant=false; } } }
+    reported=new Set();
+    if(wird){ const sv=lsGet(SAVE_KEY), n=rngWords.length;
+      // بنكمل بالكلمة لو آخر ربع وقف فيه هو أول ربع في المقطع ده
+      if(sv&&sv.date===wird.date&&sv.key===wird.key&&sv.q===segs[seg].quarters[0]&&typeof sv.pre==='string'&&sv.pre.length&&sv.pre.length<n&&rngWords[sv.pre.length]===sv.at){
+        const op=(sv.opened||[]).map(g=>pos.get(g)).filter(k=>k!==undefined&&k<sv.pre.length);
+        instant=true; resumed=rc.restore({s:sv.pre+'h'.repeat(n-sv.pre.length),pos:sv.pre.length,opened:op,stats:sv.stats}); instant=false; } }
     const fl=pageList.map(p=>data.pages[p-1].f);
     openLoad(); loading('fonts',0,'بحمّل خط المصحف...');
     const tryFonts=()=>loadFonts(fl,f=>loading('fonts',f,'بحمّل خط المصحف...')).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl)));
@@ -380,7 +450,8 @@ button:disabled{opacity:.4;cursor:default}
   }
   function progress(){
     const t=rc.track; let done=Math.min(t.pos,rngWords.length), total=rngWords.length||1;
-    if(wird){ total=wird.phases.reduce((a,ph)=>a+ph.words,0)||1; done+=wird.phases.slice(0,phase).reduce((a,ph)=>a+ph.words,0); }
+    // النسبة من الورد كله: اللي خلص قبل كده محسوب، والباقي = باقي المقطع + المقاطع الجاية
+    if(wird){ total=wird.total||1; const later=segs.slice(seg+1).reduce((a,x)=>a+x.quarters.reduce((b,n)=>b+(wird.words[n]||0),0),0); done=Math.max(0,total-(rngWords.length-done)-later); }
     const pct=Math.round(done/total*100);
     $('ppct').textContent=AR(pct)+'٪'; $('pbar').style.width=pct+'%';
     if(!wird) return;
@@ -392,21 +463,27 @@ button:disabled{opacity:.4;cursor:default}
     lsSet(MARKS_KEY,{date:wird.date,quarters:[...new Set([...prev,...fresh.map(q=>q.n)])]});
     if(!t.done) toast(fresh.length===1?'خلّصت ربع، واتعلّم في آنيس ✓':'خلّصت '+AR(fresh.length)+' أرباع، واتعلّموا في آنيس ✓');
   }
-  function save(){ if(wird) lsSet(SAVE_KEY,{date:wird.date,key:wird.key,phase,snap:rc.track.snapshot(),reported:[...reported]}); }
+  function save(){
+    if(!wird||!rc) return; const t=rc.track, p=t.pos, q=quarterEnds.find(x=>p>=x.first&&p<=x.last);
+    if(!q){ lsSet(SAVE_KEY,{date:wird.date,key:wird.key,q:null}); return; }
+    const sn=t.snapshot();
+    lsSet(SAVE_KEY,{date:wird.date,key:wird.key,q:q.n,at:rngWords[p],pre:sn.s.slice(q.first,p),opened:sn.opened.filter(k=>k>=q.first&&k<p).map(k=>rngWords[k]),stats:sn.stats});
+  }
   // نهاية المرحلة: رسالة من تحت
   function sheet(title,text,btn,fn){ clearTimeout(toast.t); $('toast').style.display='none'; $('dTitle').textContent=title; $('dText').textContent=text; $('dBtn').textContent=btn; $('dBtn').onclick=fn; $('scrim').classList.add('on'); $('shDone').classList.add('on'); }
   function closeSheet(){ $('scrim').classList.remove('on'); $('shDone').classList.remove('on'); }
   function onDone(){
     if(rc) rc.stop(); setAlert(false);
     if(!wird){ toast('خلّصت، ما شاء الله.',4000); return; }
-    const next=wird.phases[phase+1];
+    const next=segs[seg+1];
     if(next){
-      sheet('أتممت '+wird.phases[phase].label,'بارك الله فيك. يلا نكمل تسميع '+next.label+'.','ابدأ '+next.label,()=>{
-        closeSheet(); phase++; lsSet(SAVE_KEY,{date:wird.date,key:wird.key,phase,snap:null,reported:[...reported]}); startPhase();
+      sheet('أتممت '+segs[seg].label,'بارك الله فيك. يلا نكمل تسميع '+next.label+'.',(next.more?'كمّل ':'ابدأ ')+next.label,()=>{
+        closeSheet(); seg++; startPhase();
       });
-    } else {
-      sheet('تبارك الله فيك','أتممت وردك اليوم. جعله الله في ميزان حسناتك.','الرجوع للرئيسية',()=>{ location.href='../?from=recite'; });
-    }
+    } else finished();
+  }
+  function finished(){
+    sheet('تبارك الله فيك','أتممت وردك اليوم. جعله الله في ميزان حسناتك.','الرجوع للرئيسية',()=>{ location.href='../?from=recite'; });
   }
 
   // ===== الغلط: خط أحمر + صوت خفيف =====
@@ -454,7 +531,7 @@ button:disabled{opacity:.4;cursor:default}
   $('micLater').onclick=()=>{ $('shMic').classList.remove('on'); $('scrim').classList.remove('on'); };
   $('show').onclick=()=>{ if(!rc) return; const k=rc.reveal(); setAlert(false); if(k!=null){ const p=pageList.indexOf(idx.words[rngWords[k]].p); if(p>=0&&p!==cur) showPage(p); } };
   $('back').addEventListener('click',()=>{ if(rc) rc.stop(); });
-  window.__lab={get rc(){return rc}, get refs(){ return rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; }); }, get quarterEnds(){return quarterEnds}};
+  window.__lab={get rc(){return rc}, get refs(){ return rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; }); }, get quarterEnds(){return quarterEnds}, get segs(){return segs}, get seg(){return seg}};
 })();
 </script>
 </body>
