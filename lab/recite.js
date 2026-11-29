@@ -79,7 +79,19 @@
       sus.delete(k); pos++;
       return k;
     }
-    return { status, stats, sus, opened, heard, gate, mistake, accept, reveal,
+    // حفظ واسترجاع (التقدم بيتحفظ طول اليوم)
+    const CODE = { hidden: 'h', ok: 'o', shown: 's', err: 'e' }, DECODE = { h: 'hidden', o: 'ok', s: 'shown', e: 'err' };
+    function snapshot() { return { s: status.map(x => CODE[x] || 'h').join(''), pos, opened: [...opened], stats: { ...stats } }; }
+    function restore(o) {
+      if (!o || typeof o.s !== 'string' || o.s.length !== n) return false;
+      for (let i = 0; i < n; i++) status[i] = DECODE[o.s[i]] || 'hidden';
+      pos = Math.max(0, Math.min(n, o.pos | 0));
+      opened.clear(); (o.opened || []).forEach(i => opened.add(i));
+      Object.assign(stats, o.stats || {});
+      lastErr = pos < n && status[pos] === 'err' ? { k: pos, kind: KIND.wrong_word } : null;
+      return true;
+    }
+    return { status, stats, sus, opened, heard, gate, mistake, accept, reveal, snapshot, restore,
       get pos() { return pos; }, get done() { return pos >= n; }, get gated() { return gated(); }, get lastErr() { return lastErr; } };
   }
 
@@ -192,6 +204,7 @@
       reveal() { const i = track.reveal(); after(); return i; },
       accept() { const i = track.accept(); ui.render(); return i; },
       info() { return tilawa ? tilawa.model : null; },
+      restore(o) { const ok = track.restore(o); if (ok) ui.render(); return ok; },
     };
   }
 

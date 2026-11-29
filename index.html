@@ -1254,9 +1254,41 @@
      */
     let splashTimeoutId = null;
 
+    // صفحة التسميع (lab) بتسيب الأرباع اللي خلصت هنا، والتطبيق يعلّمها بنفس منطقه (العدّاد والدورة والسجل)
+    const RECITE_MARKS_KEY = 'anees_recite_marks';
+    function applyRecitationMarks() {
+      let m = null;
+      try { m = JSON.parse(localStorage.getItem(RECITE_MARKS_KEY) || 'null'); } catch (e) {}
+      if (!m || !Array.isArray(m.quarters)) return 0;
+      try { localStorage.removeItem(RECITE_MARKS_KEY); } catch (e) {}
+      if (!state.onboardingCompleted || m.date !== state.todaySession.date) return 0;
+      const nearIds = new Set(getNearPastItems().map(it => it.id));
+      let marked = 0;
+      m.quarters.forEach(q => {
+        const it = state.items.find(i => i.quarter === q);
+        if (!it) return;
+        if (nearIds.has(it.id)) {
+          if (!state.todaySession.nearDoneIds.includes(it.id)) { state.todaySession.nearDoneIds.push(it.id); marked++; }
+          return;
+        }
+        const task = (state.todaySession.farTasks || []).find(t => t.itemId === it.id);
+        if (!task || task.done) return;
+        task.done = true; marked++;
+        state.cycleReviewedCount += 1;
+        const poolSize = getFarPoolSize();
+        if (poolSize > 0 && state.cycleReviewedCount >= poolSize) {
+          state.cycleReviewedCount = 0;
+          state.completedCycles += 1;
+        }
+      });
+      if (marked) saveState();
+      return marked;
+    }
+
     function startAppFlow() {
       applyTheme();
       syncDailySession();
+      const recitedMarked = applyRecitationMarks();
       initBottomSheetGestures();
       requestPersistentStorage();
 
@@ -1267,8 +1299,20 @@
       window.addEventListener('focus', () => ensureTodaySession());
       setInterval(() => ensureTodaySession(), 60000);
 
-      const duration = state.onboardingCompleted ? 1200 : 2600;
-      splashTimeoutId = setTimeout(finishSplash, duration);
+      // راجع من صفحة التسميع: من غير شاشة البداية
+      const fromRecite = new URLSearchParams(location.search).get('from') === 'recite';
+      if (fromRecite) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+      const duration = fromRecite && state.onboardingCompleted ? 0 : state.onboardingCompleted ? 1200 : 2600;
+      splashTimeoutId = setTimeout(() => {
+        finishSplash();
+        if (recitedMarked) setTimeout(() => showToast(recitedMarked === 1 ? 'اتعلّم ربع من التسميع' : `اتعلّم ${recitedMarked} أرباع من التسميع`, 'info'), 400);
+      }, duration);
+
+      // لو المتصفح رجّع الصفحة من الذاكرة (زرار الرجوع)، نطبّق علامات التسميع برضه
+      window.addEventListener('pageshow', (ev) => {
+        if (!ev.persisted) return;
+        if (applyRecitationMarks()) { if (isReviewOpen) renderReviewFullScreen(); renderApp(); }
+      });
     }
 
     // يطلب من المتصفح ما يمسحش بيانات التطبيق تلقائياً (مهم على iOS)
