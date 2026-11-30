@@ -4,6 +4,8 @@ name = "anees-feedback"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# CHAT_ID متحط من اللوحة كـ variable: متمسحوش وقت النشر من Git
+keep_vars = true
 
 [observability]
 enabled = true
