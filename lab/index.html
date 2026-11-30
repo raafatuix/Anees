@@ -289,8 +289,11 @@ button:disabled{opacity:.4;cursor:default}
     } else loading('engine',p.stage==='reference'?.93:.97,'بجهّز محرك الصوت...');
   }
   function prepEngine(after){
-    const safe=lsGet(SAFE_KEY)==='wasm';
-    crumb('engine',{safe});
+    // iPhone/iPad: WebGPU بيقفل الصفحة وقت التجهيز (تشخيصات 30 نوفمبر على 3 أجهزة، كلها عند engine:warmup و gpu:true)،
+    // و iPhone 16 اشتغل كويس على wasm. فأجهزة Apple الموبايل دايماً wasm من أول مرة
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+    const safe=ios||lsGet(SAFE_KEY)==='wasm';
+    crumb('engine',{safe,ios});
     LabRecite.preload(engineProgress,safe?{providers:['wasm']}:null).then(t=>{
       let m=null; try{ m=t&&t.model?{tier:t.model.tier,backend:t.model.backend,fallbacks:t.model.fallbacks}:null; }catch(_){}
       crumb('ready',{model:m}); loading('engine',1,'جاهز'); after();
