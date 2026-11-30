@@ -2947,10 +2947,11 @@
         `;
       }
 
+      // نفس شكل التبويبات في «إضافة محفوظات»
       const tabBtn = (id, label) => `
         <button type="button" role="tab" aria-selected="${libraryTab === id}" onclick="setLibraryTab('${id}')"
-          class="flex-1 h-10 rounded-full text-[15px] ${libraryTab === id ? 'font-bold ds-text-primary' : 'font-medium ds-text-secondary'} transition"
-          style="${libraryTab === id ? 'background-color: var(--bg-surface); box-shadow: 0 1px 6px rgba(32,33,31,.08);' : ''}">${label}</button>`;
+          class="h-10 rounded-full text-[14px] font-bold transition-all duration-200"
+          style="${libraryTab === id ? 'background-color: var(--color-primary); color: var(--text-on-primary);' : 'color: var(--text-primary);'}">${label}</button>`;
       const placeholder = libraryTab === 'surahs' ? 'ابحث باسم السورة...' : libraryTab === 'pages' ? 'ابحث برقم الصفحة أو اسم السورة...' : 'ابحث باسم السورة أو الجزء أو بداية الربع...';
 
       return `
@@ -2964,7 +2965,7 @@
           </div>
 
           <!-- تبويبات: الأرباع، السور، الصفحات -->
-          <div role="tablist" aria-label="طريقة العرض" class="flex gap-1 p-1 rounded-full ds-pill-soft">
+          <div role="tablist" aria-label="طريقة العرض" class="grid grid-cols-3 p-1 rounded-full" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
             ${tabBtn('quarters', 'الأرباع')}${tabBtn('surahs', 'السور')}${tabBtn('pages', 'الصفحات')}
           </div>
 
