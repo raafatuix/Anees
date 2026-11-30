@@ -2232,7 +2232,10 @@
       const now = new Date();
 
       // زي فيجما: ٤ أيام فاتت + النهارده + يومين جايين (الأقدم على اليمين)
-      for (let i = 4; i >= -2; i--) {
+      // البيتا: أسبوع ثابت من السبت للجمعة، والسبت على اليمين
+      const fromSat = (now.getDay() + 1) % 7; // كام يوم فات من السبت
+      const startBack = window.ANEES_BETA ? fromSat : 4;
+      for (let i = startBack; i >= startBack - 6; i--) {
         const d = new Date(now.getTime() - i * 86400000);
         const offset = d.getTimezoneOffset();
         const iso = new Date(d.getTime() - offset * 60000).toISOString().split('T')[0];
@@ -2438,7 +2441,7 @@
             <div class="flex items-start justify-between mb-6">
               <div>
                 <h3 class="text-[18px] font-bold ds-text-primary">مؤشر الهمة اليومي</h3>
-                <p class="text-[14px] ds-text-secondary mt-0.5">نشاط المراجعة خلال 7 أيام</p>
+                <p class="text-[14px] ds-text-secondary mt-0.5">${window.ANEES_BETA ? 'نشاط المراجعة خلال الأسبوع' : 'نشاط المراجعة خلال 7 أيام'}</p>
               </div>
               <span class="px-3.5 py-1 rounded-full text-[14px] font-bold" style="${hemmaStyle}">
                 ${hemmaLabel}
@@ -3199,6 +3202,14 @@
                 <span>عن التطبيق</span>
               </button>
 
+              ${window.ANEES_BETA ? `
+              <button type="button" onclick="openFeedbackSheet()" class="w-full px-5 py-4 flex items-center justify-start gap-3 text-[16px] font-medium ds-text-primary active:opacity-70 transition">
+                <svg class="w-5 h-5 ds-text-primary" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 9h10M7 13h6m-8 7l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h0" />
+                </svg>
+                <span>الشكاوي والمقترحات</span>
+              </button>` : ''}
+
               <a href="https://wa.me/201004189979" target="_blank" rel="noopener noreferrer" class="w-full px-5 py-4 flex items-center justify-start gap-3 text-[16px] font-medium ds-text-primary active:opacity-70 transition">
                 <svg class="w-5 h-5 ds-text-primary" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                   <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -3732,6 +3743,143 @@ ${window.location.href}`);
           </p>
         </div>
       `);
+    }
+
+    // ===== الشكاوي والمقترحات (تجريبي): بتتبعت لبوت تليجرام عن طريق Cloudflare Worker =====
+    const FEEDBACK_URL = 'https://anees-feedback.raafatuix.workers.dev';
+    const APP_BUILD = 'beta-2026-11-30';
+    let feedbackPhoto = null; // Blob بعد الضغط
+
+    function openFeedbackSheet() {
+      feedbackPhoto = null;
+      openUniversalSheet(`
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-xl font-bold ds-text-primary">الشكاوي والمقترحات</h3>
+            <p class="text-[16px] ds-text-secondary mt-1.5 leading-relaxed">ساعدنا نطوّر آنيس: بلّغنا عن مشكلة قابلتك، أو اقترح حاجة تحسّن تجربتك في التطبيق.</p>
+          </div>
+
+          <div class="space-y-2">
+            <label for="fbType" class="block text-[14px] font-medium ds-text-secondary px-1">نوع الرسالة</label>
+            <div class="anees-select-wrap">
+              <select id="fbType" class="anees-select" style="font-size:16px" onchange="feedbackError('')">
+                <option value="" selected disabled>اختار</option>
+                <option value="problem">مشكلة</option>
+                <option value="idea">اقتراح</option>
+              </select>
+              <svg class="anees-select-chevron w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label for="fbText" class="block text-[14px] font-medium ds-text-secondary px-1">رسالتك</label>
+            <textarea id="fbText" rows="5" maxlength="2000" oninput="feedbackError('')" placeholder="اكتب اللي حصل أو اقتراحك بالتفصيل…"
+              class="w-full p-4 rounded-2xl ds-text-primary text-[16px] leading-relaxed focus:outline-none" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); resize: none;"></textarea>
+          </div>
+
+          <input id="fbFile" type="file" accept="image/*" class="hidden" onchange="handleFeedbackPhoto(this)" />
+          <div id="fbPhotoBox">${feedbackPhotoButton()}</div>
+
+          <p id="fbError" class="hidden text-[14px] font-medium" style="color: var(--color-error);"></p>
+
+          <button id="fbSend" type="button" onclick="sendFeedback()" class="w-full h-14 rounded-full ds-btn-primary font-medium text-[18px] flex items-center justify-center gap-2">
+            <span>إرسال</span>
+          </button>
+          <p class="text-[13px] ds-text-secondary text-center">هنبعت مع رسالتك نسخة التطبيق ونوع الجهاز عشان نفهم المشكلة أسرع.</p>
+        </div>
+      `);
+    }
+
+    function feedbackPhotoButton() {
+      return `
+        <button type="button" onclick="document.getElementById('fbFile').click()" class="w-full h-12 rounded-full flex items-center justify-center gap-2 text-[16px] font-medium ds-text-primary" style="border: 1px dashed var(--border-subtle); background-color: var(--bg-surface);">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5-8 8" /></svg>
+          <span>إرفاق صورة (اختياري)</span>
+        </button>`;
+    }
+
+    // بنصغّر الصورة (أقصى ضلع 1600px، JPEG) عشان تتبعت بسرعة ونشيل بيانات EXIF
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(b => b ? resolve(b) : reject(new Error('blob')), 'image/jpeg', 0.82);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+        img.src = url;
+      });
+    }
+
+    async function handleFeedbackPhoto(input) {
+      const f = input.files && input.files[0];
+      input.value = '';
+      if (!f) return;
+      const box = document.getElementById('fbPhotoBox');
+      try {
+        feedbackPhoto = await compressImage(f);
+        const src = URL.createObjectURL(feedbackPhoto);
+        box.innerHTML = `
+          <div class="flex items-center gap-3 p-2 rounded-2xl" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
+            <img src="${src}" alt="الصورة المرفقة" class="w-14 h-14 rounded-xl object-cover shrink-0" />
+            <span class="flex-1 text-[15px] ds-text-primary">صورة مرفقة</span>
+            <button type="button" onclick="removeFeedbackPhoto()" aria-label="شيل الصورة" class="w-10 h-10 rounded-full flex items-center justify-center ds-text-secondary">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>`;
+      } catch (e) {
+        feedbackPhoto = null;
+        showToast('مقدرناش نفتح الصورة دي، جرّب صورة تانية', 'error');
+      }
+    }
+
+    function removeFeedbackPhoto() {
+      feedbackPhoto = null;
+      const box = document.getElementById('fbPhotoBox');
+      if (box) box.innerHTML = feedbackPhotoButton();
+    }
+
+    function feedbackError(msg) {
+      const el = document.getElementById('fbError');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('hidden', !msg);
+    }
+
+    async function sendFeedback() {
+      const type = document.getElementById('fbType').value;
+      const text = document.getElementById('fbText').value.trim();
+      if (!type) return feedbackError('اختار نوع الرسالة: مشكلة ولا اقتراح.');
+      if (text.length < 5) return feedbackError('اكتب رسالتك الأول.');
+      feedbackError('');
+      const btn = document.getElementById('fbSend');
+      btn.disabled = true; btn.style.opacity = '0.6'; btn.querySelector('span').textContent = 'بنبعت…';
+      const fd = new FormData();
+      fd.append('type', type);
+      fd.append('message', text);
+      fd.append('meta', JSON.stringify({
+        build: APP_BUILD,
+        host: location.hostname,
+        ua: navigator.userAgent,
+        standalone: !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches) || !!navigator.standalone,
+        screen: `${screen.width}x${screen.height}`,
+        items: state.items.length
+      }));
+      if (feedbackPhoto) fd.append('photo', feedbackPhoto, 'photo.jpg');
+      try {
+        const r = await fetch(FEEDBACK_URL, { method: 'POST', body: fd });
+        if (!r.ok) throw new Error(r.status);
+        closeUniversalSheet();
+        showToast('وصلتنا رسالتك، جزاك الله خيرًا', 'success');
+      } catch (e) {
+        feedbackError(navigator.onLine === false ? 'مفيش إنترنت. اتأكد من الاتصال وجرّب تاني.' : 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.');
+        btn.disabled = false; btn.style.opacity = ''; btn.querySelector('span').textContent = 'إرسال';
+      }
     }
 
     // SHEET 5: Restore Backup Sheet (Matches BS-05 & BS-05 Error)
