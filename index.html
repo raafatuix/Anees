@@ -17,8 +17,10 @@
   <link rel="manifest" href="manifest.json" />
   <script>
     // النسخة التجريبية: beta.aneesapp.live أو معاينات Cloudflare أو التجربة المحلية.
-    // نفس الكود بيترفع على اللايف، والميزات التجريبية مش بتظهر هناك.
+    // نفس الكود بيترفع على اللايف. البيتا بس عليها علامة «نسخة تجريبية» و manifest منفصل و noindex.
     window.ANEES_BETA = /^beta\.|\.pages\.dev$|^localhost$|^127\./.test(location.hostname);
+    // الميزات الجديدة (ورد اليوم، التسميع، الشكاوي...) اتفتحت للكل في 30 نوفمبر. خليها false عشان ترجع الشكل القديم
+    window.ANEES_NEW = true;
     if (window.ANEES_BETA) {
       document.title = 'تجريبي · ' + document.title;
       document.querySelector('link[rel="manifest"]').href = 'manifest-beta.json';
@@ -2234,7 +2236,7 @@
       // زي فيجما: ٤ أيام فاتت + النهارده + يومين جايين (الأقدم على اليمين)
       // البيتا: أسبوع ثابت من السبت للجمعة، والسبت على اليمين
       const fromSat = (now.getDay() + 1) % 7; // كام يوم فات من السبت
-      const startBack = window.ANEES_BETA ? fromSat : 4;
+      const startBack = window.ANEES_NEW ? fromSat : 4;
       for (let i = startBack; i >= startBack - 6; i--) {
         const d = new Date(now.getTime() - i * 86400000);
         const offset = d.getTimezoneOffset();
@@ -2302,7 +2304,7 @@
           ` : ''}
 
           <!-- Main Today's Wird Card -->
-          ${window.ANEES_BETA ? renderWirdCardBeta(summary, isAllCompleted, farPoolEmpty) : `
+          ${window.ANEES_NEW ? renderWirdCardBeta(summary, isAllCompleted, farPoolEmpty) : `
           <div class="ds-surface-clean rounded-[28px] p-5">
             ${summary.nearItems.length === 0 ? `
               <!-- Full Quran Mode Header (Centered Big Counter without Sub-Cards) -->
@@ -2441,7 +2443,7 @@
             <div class="flex items-start justify-between mb-6">
               <div>
                 <h3 class="text-[18px] font-bold ds-text-primary">مؤشر الهمة اليومي</h3>
-                <p class="text-[14px] ds-text-secondary mt-0.5">${window.ANEES_BETA ? 'نشاط المراجعة خلال الأسبوع' : 'نشاط المراجعة خلال 7 أيام'}</p>
+                <p class="text-[14px] ds-text-secondary mt-0.5">${window.ANEES_NEW ? 'نشاط المراجعة خلال الأسبوع' : 'نشاط المراجعة خلال 7 أيام'}</p>
               </div>
               <span class="px-3.5 py-1 rounded-full text-[14px] font-bold" style="${hemmaStyle}">
                 ${hemmaLabel}
@@ -2589,7 +2591,7 @@
 
     // زرار المايك على كارت الربع: يبدأ التسميع من الربع ده
     function reciteQuarterBtn(item) {
-      if (!window.ANEES_BETA) return '';
+      if (!window.ANEES_NEW) return '';
       return `
         <a href="${reciteUrl(item.quarter)}" onclick="event.stopPropagation()" aria-label="سمّع الربع ${item.quarter}" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ds-text-primary active:scale-95 transition-transform" style="background-color: var(--bg-surface-alt);">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg>
@@ -2687,7 +2689,7 @@
                 const rubNumFormatted = String(item.mushafRubNum).padStart(2, '0');
                 return `
                   <div onclick="toggleNearTaskDone('${item.id}')" class="ds-surface-clean rounded-[24px] p-4 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform">
-                    ${window.ANEES_BETA ? checkCircle(isDone) : ''}
+                    ${window.ANEES_NEW ? checkCircle(isDone) : ''}
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-1.5 text-[14px] font-bold ds-text-primary mb-1.5 tabular-nums">
                         <span>#${rubNumFormatted}</span>
@@ -2698,7 +2700,7 @@
                       </p>
                     </div>
 
-                    ${window.ANEES_BETA ? reciteQuarterBtn(item) : `
+                    ${window.ANEES_NEW ? reciteQuarterBtn(item) : `
                     <!-- Circular Check Button on Left -->
                     <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200" style="background-color: ${isDone ? 'var(--color-success)' : 'var(--bg-surface-alt)'}; color: #FFFFFF;">
                       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2750,7 +2752,7 @@
               const rubNumFormatted = String(item.mushafRubNum).padStart(2, '0');
               return `
                 <div onclick="toggleFarTaskDone('${item.id}')" class="ds-surface-clean rounded-[24px] p-4 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform">
-                  ${window.ANEES_BETA ? checkCircle(isDone) : ''}
+                  ${window.ANEES_NEW ? checkCircle(isDone) : ''}
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 text-[14px] font-bold ds-text-primary mb-1.5 tabular-nums">
                       <span>#${rubNumFormatted}</span>
@@ -2763,7 +2765,7 @@
                       ` : ''}
                       ${task.carriedOver ? `
                         <span class="px-2 py-0.5 rounded-full text-[14px] font-bold" style="background-color: var(--bg-warning-soft); color: var(--color-warning);">
-                          ${window.ANEES_BETA ? 'من أمس' : 'مرحّل'}
+                          ${window.ANEES_NEW ? 'من أمس' : 'مرحّل'}
                         </span>
                       ` : ''}
                     </div>
@@ -2772,7 +2774,7 @@
                     </p>
                   </div>
 
-                  ${window.ANEES_BETA ? reciteQuarterBtn(item) : `
+                  ${window.ANEES_NEW ? reciteQuarterBtn(item) : `
                   <!-- Circular Check Button on Left -->
                   <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200" style="background-color: ${isDone ? 'var(--color-success)' : 'var(--bg-surface-alt)'}; color: #FFFFFF;">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -3202,7 +3204,7 @@
                 <span>عن التطبيق</span>
               </button>
 
-              ${window.ANEES_BETA ? `
+              ${window.ANEES_NEW ? `
               <button type="button" onclick="openFeedbackSheet()" class="w-full px-5 py-4 flex items-center justify-start gap-3 text-[16px] font-medium ds-text-primary active:opacity-70 transition">
                 <svg class="w-5 h-5 ds-text-primary" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7 9h10M7 13h6m-8 7l2.5-3H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v9a2 2 0 002 2h0" />
@@ -3741,7 +3743,7 @@ ${window.location.href}`);
           <p class="text-[16px] ds-text-secondary leading-loose">
             تطبيق "آنيس" هو رفيقك المثالي في رحلة حفظ القرآن الكريم. يتيح لك التطبيق تنظيم وردك اليومي بين الماضي القريب لتثبيت أحدث ما حفظت، والماضي البعيد للمراجعة الدورية بترتيب المصحف الشريف، مع توفير تجربة سلسة تعمل حتى في حالة عدم الاتصال بالإنترنت.
           </p>
-          ${window.ANEES_BETA ? `
+          ${window.ANEES_NEW ? `
           <div class="pt-2 space-y-1.5 text-[14px] ds-text-secondary leading-relaxed">
             <p class="font-medium ds-text-primary">المصادر</p>
             <p>خط المصحف في التسميع: مجمع الملك فهد لطباعة المصحف الشريف، مصحف المدينة النبوية (QCF4).</p>
@@ -3753,7 +3755,7 @@ ${window.location.href}`);
 
     // ===== الشكاوي والمقترحات (تجريبي): بتتبعت لبوت تليجرام عن طريق Cloudflare Worker =====
     const FEEDBACK_URL = 'https://anees-feedback.raafatuix.workers.dev';
-    const APP_BUILD = 'beta-2026-11-30';
+    const APP_BUILD = (window.ANEES_BETA ? 'beta' : 'live') + '-2026-11-30';
     let feedbackPhoto = null; // Blob بعد الضغط
 
     function openFeedbackSheet() {
