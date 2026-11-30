@@ -60,7 +60,7 @@ export default {
       `الجهاز: ${ua}`,
       `البلد: ${request.cf && request.cf.country ? request.cf.country : '-'}`
     ].join('\n');
-    const text = `${TYPES[type]}\n\n${message}\n\n— — —\n${info}`;
+    const text = TYPES[type] + '\n\n' + message + '\n\n— — —\n' + info;
 
     try {
       const photo = form.get('photo');

@@ -1,0 +1,9 @@
+# Worker الشكاوي والمقترحات. بيتنشر من Cloudflare Workers Builds (فرع beta، المجلد workers/feedback)
+# الأسرار بتتحط من لوحة Cloudflare بس: BOT_TOKEN و CHAT_ID
+name = "anees-feedback"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[observability]
+enabled = true
