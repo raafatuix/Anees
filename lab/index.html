@@ -197,7 +197,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130h"></script>
+<script src="recite.js?v=20261130i"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -235,11 +235,20 @@ button:disabled{opacity:.4;cursor:default}
       fetch(DIAG_URL,{method:'POST',body:fd,keepalive:true}).catch(()=>{});
     }catch(_){}
   }
+  // درجات المسار الآمن للجهاز اللي بيقفل: لا شيء ← wasm (من غير WebGPU) ← lite (موديل 24.6 ميجا) ← stop
+  // تشخيص iPhone 13 (30 نوفمبر): قفل على wasm بالموديل الكامل مرتين (عند warmup وبعد ready) = الذاكرة مش مكفية.
+  // كل جهاز بينزل درجة بس لو قفل تاني، فالأجهزة الشغالة (زي iPhone 16 على wasm + full) مش بتتغيّر.
+  const LEVELS=[null,'wasm','lite','stop'];
+  function levelOf(d){ if(!d) return null; if(typeof d.safe==='string') return d.safe; return d.safe===true?'wasm':null; }
+  function stepDown(from){ const i=Math.max(0,LEVELS.indexOf(from)); return LEVELS[Math.min(LEVELS.length-1,i+1)]; }
+  function curLevel(){ const v=lsGet(SAFE_KEY); return LEVELS.includes(v)?v:null; }
   (function(){
     const prev=lsGet(DIAG_KEY);
     if(prev&&prev.clean===false&&Date.now()-prev.t<30*60*1000){
-      lsSet(SAFE_KEY,'wasm');
-      sendDiag('crash',Object.assign({},prev,{gpu:'gpu' in navigator,mem:navigator.deviceMemory||null}));
+      // القفل بعد ما المحرك اتجهّز (ready/mic/events) أو وقت تجهيزه بيحسب: ننزل درجة عن اللي كان شغال ساعتها
+      const was=levelOf(prev)||curLevel(), next=stepDown(was);
+      lsSet(SAFE_KEY,next);
+      sendDiag('crash',Object.assign({},prev,{gpu:'gpu' in navigator,mem:navigator.deviceMemory||null,next}));
     }
     lsSet(DIAG_KEY,diag);
   })();
@@ -292,14 +301,20 @@ button:disabled{opacity:.4;cursor:default}
     // iPhone/iPad: WebGPU بيقفل الصفحة وقت التجهيز (تشخيصات 30 نوفمبر على 3 أجهزة، كلها عند engine:warmup و gpu:true)،
     // و iPhone 16 اشتغل كويس على wasm. فأجهزة Apple الموبايل دايماً wasm من أول مرة
     const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-    const safe=ios||lsGet(SAFE_KEY)==='wasm';
-    crumb('engine',{safe,ios});
-    LabRecite.preload(engineProgress,safe?{providers:['wasm']}:null).then(t=>{
+    let level=curLevel(); if(!level&&ios) level='wasm';
+    if(level==='stop'){
+      crumb('stopped',{safe:level});
+      loadFail('جهازك قفل الصفحة أكتر من مرة وهو بيشغّل التسميع بالصوت، غالباً لأن ذاكرته مش مكفية. اقفل التطبيقات المفتوحة في الخلفية وجرّب تاني.',()=>{ lsSet(SAFE_KEY,'lite'); cleanExit(); location.reload(); });
+      return;
+    }
+    crumb('engine',{safe:level,ios});
+    const opts=level?{providers:['wasm']}:null; if(level==='lite') opts.tier='lite';
+    LabRecite.preload(engineProgress,opts).then(t=>{
       let m=null; try{ m=t&&t.model?{tier:t.model.tier,backend:t.model.backend,fallbacks:t.model.fallbacks}:null; }catch(_){}
       crumb('ready',{model:m}); loading('engine',1,'جاهز'); after();
     }).catch(e=>{
-      // المرة الجاية من غير WebGPU، وإعادة المحاولة بتحميل الصفحة من جديد عشان الذاكرة تفضى
-      lsSet(SAFE_KEY,'wasm');
+      // المرة الجاية درجة أأمن، وإعادة المحاولة بتحميل الصفحة من جديد عشان الذاكرة تفضى
+      lsSet(SAFE_KEY,stepDown(level));
       loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت وجرّب تاني.',()=>{ cleanExit(); location.reload(); },e);
     });
   }

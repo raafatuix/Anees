@@ -28,6 +28,7 @@
     if (!tilawaP) {
       const o = { onProgress };
       if (opts && opts.providers) o.providers = opts.providers;
+      if (opts && opts.tier) o.tier = opts.tier;
       tilawaP = lib().then(m => m.createTilawa(o)).catch(e => { tilawaP = null; throw e; });
     }
     return tilawaP;
