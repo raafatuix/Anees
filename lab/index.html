@@ -197,7 +197,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130e"></script>
+<script src="recite.js?v=20261130f"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -253,9 +253,12 @@ button:disabled{opacity:.4;cursor:default}
       else loading('engine',p.fraction*.9,'أول استخدام: بنحمّل ملف الصوت مرة واحدة بس، وبعد كده مش هيحمّل تاني.',p.total?MB(p.loaded)+' من '+MB(p.total)+' ميجا':'');
     } else loading('engine',p.stage==='reference'?.93:.97,'بجهّز محرك الصوت...');
   }
-  function prepEngine(after){
-    LabRecite.preload(engineProgress).then(()=>{ loading('engine',1,'جاهز'); after(); })
-      .catch(()=>loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت أول مرة.',()=>prepEngine(after)));
+  function prepEngine(after,force){
+    LabRecite.preload(engineProgress,{force}).then(()=>{ loading('engine',1,'جاهز'); after(); })
+      .catch(e=>{
+        if(e&&e.code==='crashed') return loadFail('الصفحة اتقفلت المرة اللي فاتت، غالباً لأن ذاكرة الجهاز اتملت. اقفل التطبيقات المفتوحة في الخلفية وجرّب تاني.',()=>prepEngine(after,true));
+        loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت أول مرة.',()=>prepEngine(after));
+      });
   }
   boot();
 
