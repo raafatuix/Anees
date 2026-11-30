@@ -2489,12 +2489,31 @@
       if (names.length <= 2) return names.join(' و');
       return `${names.slice(0, 2).join(' و')} و${names.length - 2} سور تانية`;
     }
+    // عدد كلمات كل ربع (1..240) من بيانات مصحف المدينة في lab/mushaf.json، نفس عدّ صفحة التسميع
+    const RUB_WORDS = [360,302,214,320,359,284,346,337,297,355,331,308,362,376,259,291,368,204,337,363,336,332,344,338,335,294,323,403,280,269,270,332,291,412,278,329,323,304,376,266,269,297,356,360,269,316,333,303,323,259,465,379,384,301,395,268,297,261,262,323,390,341,307,385,366,328,322,350,299,232,299,291,364,280,321,294,280,222,320,308,353,266,309,347,426,284,284,388,321,277,331,346,351,302,333,432,366,393,263,309,298,328,327,330,351,304,340,311,354,262,321,256,303,359,314,395,373,340,283,317,313,340,393,366,406,315,307,307,285,264,302,318,341,300,310,323,345,319,386,282,337,345,352,275,335,283,364,298,391,265,319,356,310,303,312,378,340,263,352,296,328,380,335,415,353,252,288,231,373,230,330,256,346,405,367,331,298,323,299,290,331,322,399,366,326,325,265,344,332,347,237,344,301,305,334,281,324,383,365,375,366,389,342,380,265,257,299,314,333,309,293,289,351,285,359,309,318,378,379,411,215,381,287,249,333,300,331,370,406,333,296,292,352,237,249,277,301,247,317,328];
+    // نسبة ورد اليوم بالكلمات: الأرباع اللي خلصت كاملة + اللي اتسمّع من الربع الحالي
+    function getTodayWordPct(summary, resumeItem) {
+      const ts = state.todaySession;
+      const byId = new Map(state.items.map(i => [i.id, i]));
+      const rows = [
+        ...summary.nearItems.map(it => ({ q: it.quarter, done: (ts.nearDoneIds || []).includes(it.id) })),
+        ...summary.farTasks.map(t => ({ q: (byId.get(t.itemId) || {}).quarter, done: !!t.done }))
+      ].filter(r => r.q);
+      let total = 0, done = 0;
+      rows.forEach(r => { const w = RUB_WORDS[r.q - 1] || 0; total += w; if (r.done) done += w; });
+      if (resumeItem) {
+        try { const sv = JSON.parse(localStorage.getItem('anees_recite_v1') || 'null'); done += Math.min(sv.pre.length, RUB_WORDS[resumeItem.quarter - 1] || 0); } catch (e) {}
+      }
+      if (!total) return summary.todayPct;
+      return Math.round(done / total * 100);
+    }
     function renderWirdCardBeta(summary, isAllCompleted, farPoolEmpty) {
       const chev = (c) => `<svg class="w-4 h-4 shrink-0" fill="none" stroke="${c || 'currentColor'}" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>`;
       const tick = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12l5 5 9-10" /></svg>`;
       const carried = state.todaySession.carriedOverCount > 0 && !isAllCompleted;
       const resumeItem = !isAllCompleted ? getReciteResume() : null;
       const started = summary.doneToday > 0 || !!resumeItem;
+      const pct = isAllCompleted ? 100 : getTodayWordPct(summary, resumeItem);
       const row = (label, done, total, section) => {
         const full = total > 0 && done >= total;
         return `
@@ -2526,11 +2545,11 @@
               </span>
             </div>
             <div class="flex gap-2.5 tabular-nums" style="align-items:baseline">
-              <span class="font-bold" style="font-size:34px;line-height:1;color: ${isAllCompleted ? 'var(--color-success)' : 'var(--text-primary)'};">${summary.todayPct}%</span>
+              <span class="font-bold" style="font-size:34px;line-height:1;color: ${isAllCompleted ? 'var(--color-success)' : 'var(--text-primary)'};">${pct}%</span>
               <span class="text-[15px] ds-text-secondary">${summary.totalToday} ${summary.totalToday === 1 ? 'ربع' : summary.totalToday <= 10 ? 'أرباع' : 'ربع'}${summary.surahNames.length ? ' من ' + joinSurahNames(summary.surahNames) : ''}</span>
             </div>
             <div class="w-full h-2 rounded-full overflow-hidden flex" style="direction:rtl;background-color: var(--bg-surface-alt);">
-              <div class="h-full rounded-full transition-all duration-500" style="width: ${summary.todayPct}%; background-color: var(--color-success);"></div>
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: var(--color-success);"></div>
             </div>
           </button>
           ${summary.nearItems.length > 0 ? `
