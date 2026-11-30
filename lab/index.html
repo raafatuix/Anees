@@ -130,19 +130,19 @@ button:disabled{opacity:.4;cursor:default}
 </head>
 <body>
 <header class="top">
-  <a class="back" id="back" href="../?from=recite" aria-label="رجوع لآنيس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+  <a class="back" id="back" href="../?from=recite" aria-label="العودة إلى آنيس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
   <div class="prog" aria-live="polite">
     <div class="prog-row"><button class="ptitle" id="ptitle" type="button" aria-haspopup="dialog" disabled><span id="ptxt">تسميع ورد اليوم</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><b id="ppct">0%</b></div>
     <div class="bar"><i id="pbar"></i></div>
   </div>
 </header>
 
-<main class="stage loading" id="stage"><div class="empty" id="empty">بحمّل المصحف...</div></main>
+<main class="stage loading" id="stage"><div class="empty" id="empty">جارٍ تحميل المصحف...</div></main>
 
 <div class="toast" id="toast" role="status"></div>
 
 <nav class="dock">
-  <div class="errchip" id="alert" role="alert">كلمة غلط</div>
+  <div class="errchip" id="alert" role="alert">كلمة خاطئة</div>
   <div class="row tools">
     <button class="btn" id="eye" aria-pressed="false">إظهار الصفحة</button>
     <button class="btn" id="show">إظهار الكلمة</button>
@@ -157,7 +157,7 @@ button:disabled{opacity:.4;cursor:default}
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="shRange" aria-label="النطاق">
   <div class="grip"></div>
-  <h2 style="margin-bottom:12px">اختار اللي هتسمّعه</h2>
+  <h2 style="margin-bottom:12px">اختر ما تريد تسميعه</h2>
   <div class="r"><label><input type="radio" name="m" value="rub" checked> ربع</label><select id="rubSel" aria-label="الربع"></select></div>
   <div class="r"><label><input type="radio" name="m" value="pg"> صفحات</label> من <input type="number" id="p1" min="1" max="604" value="1"> إلى <input type="number" id="p2" min="1" max="604" value="2"></div>
   <button class="pbtn" id="go">ابدأ</button>
@@ -166,26 +166,26 @@ button:disabled{opacity:.4;cursor:default}
 <section class="sheet center" id="shLoad" aria-live="polite">
   <div class="grip"></div>
   <div class="sico nt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg></div>
-  <h2>بنجهّز المصحف</h2>
-  <p class="stext" id="lText">بحمّل المصحف...</p>
+  <h2>جارٍ تجهيز المصحف</h2>
+  <p class="stext" id="lText">جارٍ تحميل المصحف...</p>
   <div class="lbar"><i id="lBar"></i></div>
   <div class="lrow"><span id="lSub"></span><b id="lPct">0%</b></div>
-  <button class="pbtn" id="lRetry" hidden>حاول تاني</button>
+  <button class="pbtn" id="lRetry" hidden>حاول مرة أخرى</button>
 </section>
 
-<section class="sheet center" id="shMic" role="dialog" aria-label="إذن المايكروفون">
+<section class="sheet center" id="shMic" role="dialog" aria-label="إذن الميكروفون">
   <div class="grip"></div>
   <div class="sico ac"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg></div>
-  <h2>محتاجين نسمعك</h2>
-  <p class="stext">عشان نتابع تسميعك ونكشف الكلمات وانت بتقرأ، محتاجين إذن المايكروفون. الصوت بيتعالج على جهازك ومش بيتبعت لأي حد.</p>
-  <button class="pbtn" id="micAllow">السماح بالمايكروفون</button>
-  <button class="sbtn2" id="micLater">مش دلوقتي</button>
+  <h2>نحتاج إلى سماعك</h2>
+  <p class="stext">لنتابع تسميعك ونُظهر الكلمات أثناء قراءتك، نحتاج إلى إذن الميكروفون. يُعالَج الصوت على جهازك ولا يُرسَل إلى أي جهة.</p>
+  <button class="pbtn" id="micAllow">السماح بالميكروفون</button>
+  <button class="sbtn2" id="micLater">ليس الآن</button>
 </section>
 
 <section class="sheet" id="shPick" role="dialog" aria-label="أرباع ورد اليوم">
   <div class="grip"></div>
   <h2>أرباع ورد اليوم</h2>
-  <p class="stext" style="margin-top:4px">اختار الربع اللي تبدأ منه، والباقي هيكمل بعده بالترتيب.</p>
+  <p class="stext" style="margin-top:4px">اختر الربع الذي تبدأ منه، وستُكمل البقية بعده بالترتيب.</p>
   <div id="pList"></div>
 </section>
 
@@ -197,7 +197,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130i"></script>
+<script src="recite.js?v=20261130j"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -279,23 +279,23 @@ button:disabled{opacity:.4;cursor:default}
     const r=await fetch('mushaf.json?v=20261125c'); if(!r.ok) throw new Error(r.status);
     if(!r.body||!r.body.getReader) return r.json();
     const total=+r.headers.get('content-length')||1700000, rd=r.body.getReader(), parts=[]; let got=0;
-    for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; loading('mushaf',got/Math.max(total,got*1.05),'بحمّل المصحف...'); }
+    for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; loading('mushaf',got/Math.max(total,got*1.05),'جارٍ تحميل المصحف...'); }
     const buf=new Uint8Array(got); let o=0; parts.forEach(x=>{ buf.set(x,o); o+=x.length; });
     return JSON.parse(new TextDecoder().decode(buf));
   }
   function boot(){
-    openLoad(); loading('mushaf',0,'بحمّل المصحف...'); crumb('mushaf');
+    openLoad(); loading('mushaf',0,'جارٍ تحميل المصحف...'); crumb('mushaf');
     fetchMushaf().then(d=>{ data=d; idx=MushafLab.buildIndex(d); loading('mushaf',1); init(); })
-      .catch(e=>loadFail('تعذّر تحميل المصحف. اتأكد من الاتصال.',boot,e));
+      .catch(e=>loadFail('تعذّر تحميل المصحف. تأكد من الاتصال بالإنترنت.',boot,e));
   }
   // محرك الصوت: أول مرة بس بيتحمّل ملف الصوت، وبعد كده من الجهاز
   const MB=n=>AR((n/1048576).toFixed(n>10485760?0:1));
   function engineProgress(p){
     crumb('engine:'+p.stage+(p.fromCache?':cache':''));
     if(p.stage==='model'){
-      if(p.fromCache) loading('engine',p.fraction*.9,'بجهّز محرك الصوت...');
-      else loading('engine',p.fraction*.9,'أول استخدام: بنحمّل ملف الصوت مرة واحدة بس، وبعد كده مش هيحمّل تاني.',p.total?MB(p.loaded)+' من '+MB(p.total)+' ميجا':'');
-    } else loading('engine',p.stage==='reference'?.93:.97,'بجهّز محرك الصوت...');
+      if(p.fromCache) loading('engine',p.fraction*.9,'جارٍ تجهيز محرك الصوت...');
+      else loading('engine',p.fraction*.9,'الاستخدام الأول: يُحمَّل ملف الصوت مرة واحدة فقط، ولن يُحمَّل مرة أخرى.',p.total?MB(p.loaded)+' من '+MB(p.total)+' ميجا':'');
+    } else loading('engine',p.stage==='reference'?.93:.97,'جارٍ تجهيز محرك الصوت...');
   }
   function prepEngine(after){
     // iPhone/iPad: WebGPU بيقفل الصفحة وقت التجهيز (تشخيصات 30 نوفمبر على 3 أجهزة، كلها عند engine:warmup و gpu:true)،
@@ -304,7 +304,7 @@ button:disabled{opacity:.4;cursor:default}
     let level=curLevel(); if(!level&&ios) level='wasm';
     if(level==='stop'){
       crumb('stopped',{safe:level});
-      loadFail('جهازك قفل الصفحة أكتر من مرة وهو بيشغّل التسميع بالصوت، غالباً لأن ذاكرته مش مكفية. اقفل التطبيقات المفتوحة في الخلفية وجرّب تاني.',()=>{ lsSet(SAFE_KEY,'lite'); cleanExit(); location.reload(); });
+      loadFail('أُغلقت الصفحة أكثر من مرة أثناء تشغيل التسميع بالصوت، والأرجح أن ذاكرة جهازك لا تكفي. أغلق التطبيقات المفتوحة في الخلفية وحاول مرة أخرى.',()=>{ lsSet(SAFE_KEY,'lite'); cleanExit(); location.reload(); });
       return;
     }
     crumb('engine',{safe:level,ios});
@@ -315,7 +315,7 @@ button:disabled{opacity:.4;cursor:default}
     }).catch(e=>{
       // المرة الجاية درجة أأمن، وإعادة المحاولة بتحميل الصفحة من جديد عشان الذاكرة تفضى
       lsSet(SAFE_KEY,stepDown(level));
-      loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت وجرّب تاني.',()=>{ cleanExit(); location.reload(); },e);
+      loadFail('تعذّر تحميل محرك الصوت. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.',()=>{ cleanExit(); location.reload(); },e);
     });
   }
   boot();
@@ -339,16 +339,16 @@ button:disabled{opacity:.4;cursor:default}
         wird={date:(st.todaySession&&st.todaySession.date)||'', key:list.map(w=>w.kind+w.n).join(','), all:list, words, total};
         buildSegs(+Q.get('start')||0); seg=0;
         $('ptitle').disabled=false;
-        if(!segs.length){ setLoading(false); closeLoad(); $('empty').textContent='ما شاء الله، ورد النهارده كله خلص.'; finished(); return; }
+        if(!segs.length){ setLoading(false); closeLoad(); $('empty').textContent='ما شاء الله، أتممت ورد اليوم كاملاً.'; finished(); return; }
         startPhase();
         return;
       }
-      $('empty').textContent='مفيش ورد النهارده في آنيس. ارجع للتطبيق وضيف محفوظك.';
+      $('empty').textContent='لا يوجد ورد لليوم في آنيس. عُد إلى التطبيق وأضف محفوظك.';
       setLoading(false); closeLoad(); return;
     }
     // فتح مباشر من غير ورد: اختيار نطاق (للتجربة بس)
     $('ptxt').textContent='تسميع';
-    $('empty').textContent='اختار النطاق.'; closeLoad(); $('scrim').classList.add('on'); $('shRange').classList.add('on');
+    $('empty').textContent='اختر النطاق.'; closeLoad(); $('scrim').classList.add('on'); $('shRange').classList.add('on');
   }
   $('go').onclick=()=>{
     const m=document.querySelector('input[name=m]:checked').value;
@@ -374,7 +374,7 @@ button:disabled{opacity:.4;cursor:default}
     const todo=id=>wird.all.filter(w=>(w.kind==='قريب'?'near':'far')===id).map(w=>w.n).filter(n=>!done.has(n)||n===startQ).sort((a,b)=>a-b);
     const first=sk||(todo('near').length?'near':'far'), other=first==='near'?'far':'near', A=todo(first);
     segs=[{id:first,quarters:sk?A.filter(n=>n>=startQ):A},{id:other,quarters:todo(other)},{id:first,quarters:sk?A.filter(n=>n<startQ):[],more:true}]
-      .filter(x=>x.quarters.length).map(x=>({...x,label:(x.more?'باقي ':'')+LABEL[x.id]}));
+      .filter(x=>x.quarters.length).map(x=>({...x,label:(x.more?'بقية ':'')+LABEL[x.id]}));
   }
   function startPhase(){
     $('ptxt').textContent='تسميع '+segs[seg].label;
@@ -403,11 +403,11 @@ button:disabled{opacity:.4;cursor:default}
         const b=document.createElement('button'); b.type='button'; const isH=n===here, isD=done.has(n)&&!isH;
         b.className='pq'+(isD?' done':'')+(isH?' here':''); if(isD) b.setAttribute('aria-disabled','true');
         const q=LAB_QUARTERS[n-1];
-        b.innerHTML=ring(isD?'done':isH?'here':'todo',frac)+'<span class="tx"><span class="hd"><span></span><span></span>'+(isH?'<span class="tag">هنا وقفت</span>':'')+'</span><span class="ay"></span></span>';
+        b.innerHTML=ring(isD?'done':isH?'here':'todo',frac)+'<span class="tx"><span class="hd"><span></span><span></span>'+(isH?'<span class="tag">توقفت هنا</span>':'')+'</span><span class="ay"></span></span>';
         const hd=b.querySelector('.hd').children; hd[0].textContent='#'+String(n).padStart(2,'0'); hd[1].textContent=data.names[q[0]]+' '+q[1];
         b.querySelector('.ay').textContent=q[2];
-        b.setAttribute('aria-label','الربع '+n+'، '+data.names[q[0]]+(isD?'، خلص':isH?'، هنا وقفت':''));
-        b.onclick=()=>{ if(isD){ toast('الربع ده خلص النهارده ✓'); return; } dismiss($('shPick')); if(isH) return;
+        b.setAttribute('aria-label','الربع '+n+'، '+data.names[q[0]]+(isD?'، مكتمل':isH?'، توقفت هنا':''));
+        b.onclick=()=>{ if(isD){ toast('أتممت هذا الربع اليوم ✓'); return; } dismiss($('shPick')); if(isH) return;
           setTimeout(()=>{ if(rc) rc.stop(); buildSegs(n); seg=0;
             try{ const u=new URL(location.href); u.searchParams.set('start',n); history.replaceState(null,'',u); }catch(_){}
             openLoad(); startPhase(); },250); };
@@ -476,7 +476,7 @@ button:disabled{opacity:.4;cursor:default}
       pg.append(meta,lines,num); stage.appendChild(pg); pageEls.set(p,pg);
     });
     const refs=rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; });
-    rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),mistake:onMistake,done:onDone,progress:engineProgress,crumb:(st,x)=>crumb(st,x),listening:()=>toast('إحنا سامعينك دلوقتي')});
+    rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),mistake:onMistake,done:onDone,progress:engineProgress,crumb:(st,x)=>crumb(st,x),listening:()=>toast('نستمع إليك الآن')});
     clearTimeout(qTimer); qTimer=null; vis=new Array(rngWords.length).fill(null); queue=[];
     // نكمل من مكان ما وقف النهارده
     let resumed=false;
@@ -487,13 +487,13 @@ button:disabled{opacity:.4;cursor:default}
         const op=(sv.opened||[]).map(g=>pos.get(g)).filter(k=>k!==undefined&&k<sv.pre.length);
         instant=true; resumed=rc.restore({s:sv.pre+'h'.repeat(n-sv.pre.length),pos:sv.pre.length,opened:op,stats:sv.stats}); instant=false; } }
     const fl=pageList.map(p=>data.pages[p-1].f);
-    openLoad(); loading('fonts',0,'بحمّل خط المصحف...'); crumb('fonts',{pages:fl.length,fonts:new Set(fl).size});
-    const tryFonts=()=>loadFonts(fl,f=>loading('fonts',f,'بحمّل خط المصحف...')).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl)));
+    openLoad(); loading('fonts',0,'جارٍ تحميل خط المصحف...'); crumb('fonts',{pages:fl.length,fonts:new Set(fl).size});
+    const tryFonts=()=>loadFonts(fl,f=>loading('fonts',f,'جارٍ تحميل خط المصحف...')).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl)));
     const go=()=>tryFonts().then(ok=>{
-      if(!ok){ loadFail('تعذّر تحميل خط المصحف. اتأكد من النت.',go,new Error('fonts')); return; }
+      if(!ok){ loadFail('تعذّر تحميل خط المصحف. تأكد من الاتصال بالإنترنت.',go,new Error('fonts')); return; }
       setLoading(false); showPage(pageOfPos()); instant=true; render(); instant=false; crumb('fonts-ok',{pages:fl.length});
       prepEngine(()=>{
-        loading('engine',1,resumed?'هنكمل من مكان ما وقفت.':'جاهز، اضغط المايك وابدأ.');
+        loading('engine',1,resumed?'سنُكمل من حيث توقفت.':'جاهز، اضغط على الميكروفون وابدأ.');
         setTimeout(()=>{ closeLoad(); if(rc.track.done) onDone(); },700);   // المرحلة كانت خلصت قبل كده
       });
     });
@@ -576,7 +576,7 @@ button:disabled{opacity:.4;cursor:default}
     fresh.forEach(q=>reported.add(q.n));
     const m=lsGet(MARKS_KEY); const prev=(m&&m.date===wird.date&&Array.isArray(m.quarters))?m.quarters:[];
     lsSet(MARKS_KEY,{date:wird.date,quarters:[...new Set([...prev,...fresh.map(q=>q.n)])]});
-    if(!t.done) toast(fresh.length===1?'خلّصت ربع، واتعلّم في آنيس ✓':'خلّصت '+AR(fresh.length)+' أرباع، واتعلّموا في آنيس ✓');
+    if(!t.done) toast(fresh.length===1?'أتممت ربعاً، وسُجّل في آنيس ✓':'أتممت '+AR(fresh.length)+' أرباع، وسُجّلت في آنيس ✓');
   }
   function save(){
     if(!wird||!rc) return; const t=rc.track, p=t.pos, q=quarterEnds.find(x=>p>=x.first&&p<=x.last);
@@ -597,19 +597,19 @@ button:disabled{opacity:.4;cursor:default}
       const st=lsGet('anees_quran_v2'), inWird=MushafLab.wirdFromAppState(st).some(w=>w.n===single);
       if(inWird){ const date=(st.todaySession&&st.todaySession.date)||'', m=lsGet(MARKS_KEY), prev=(m&&m.date===date&&Array.isArray(m.quarters))?m.quarters:[];
         lsSet(MARKS_KEY,{date,quarters:[...new Set([...prev,single])]}); }
-      sheet('تبارك الله فيك','أتممت تسميع الربع '+AR(single)+(inWird?'، واتعلّم في ورد النهارده.':'.'),'الرجوع لآنيس',()=>{ location.href='../?from=recite'; },'star');
+      sheet('تبارك الله فيك','أتممت تسميع الربع '+AR(single)+(inWird?'، وسُجّل في ورد اليوم.':'.'),'العودة إلى آنيس',()=>{ location.href='../?from=recite'; },'star');
       return;
     }
-    if(!wird){ toast('خلّصت، ما شاء الله.',4000); return; }
+    if(!wird){ toast('أتممت التسميع، ما شاء الله.',4000); return; }
     const next=segs[seg+1];
     if(next){
-      sheet('أتممت '+segs[seg].label,'بارك الله فيك. يلا نكمل تسميع '+next.label+'.',(next.more?'كمّل ':'ابدأ ')+next.label,()=>{
+      sheet('أتممت '+segs[seg].label,'بارك الله فيك. لنُكمل تسميع '+next.label+'.',(next.more?'أكمل ':'ابدأ ')+next.label,()=>{
         closeSheet(); seg++; startPhase();
       });
     } else finished();
   }
   function finished(){
-    sheet('تبارك الله فيك','أتممت وردك اليوم. جعله الله في ميزان حسناتك.','الرجوع للرئيسية',()=>{ location.href='../?from=recite'; },'star');
+    sheet('تبارك الله فيك','أتممت وردك اليوم. جعله الله في ميزان حسناتك.','العودة إلى الرئيسية',()=>{ location.href='../?from=recite'; },'star');
   }
 
   // ===== الغلط: خط أحمر + صوت خفيف =====

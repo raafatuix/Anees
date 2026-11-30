@@ -943,16 +943,15 @@
       return local.toISOString().split('T')[0];
     }
 
+    // التاريخ ميلادي (طلب محمود 30 نوفمبر)، بأرقام إنجليزي: «الإثنين، 30 نوفمبر 2026»
     function getHijriDateFormatted() {
       const now = new Date();
       try {
-        return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
+        return new Intl.DateTimeFormat('ar-EG-u-ca-gregory-nu-latn', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         }).format(now);
       } catch (e) {
-        return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        }).format(now);
+        return now.toLocaleDateString();
       }
     }
 
@@ -1309,7 +1308,7 @@
       const duration = fromRecite && state.onboardingCompleted ? 0 : state.onboardingCompleted ? 1200 : 2600;
       splashTimeoutId = setTimeout(() => {
         finishSplash();
-        if (recitedMarked) setTimeout(() => showToast(recitedMarked === 1 ? 'اتعلّم ربع من التسميع' : `اتعلّم ${recitedMarked} أرباع من التسميع`, 'info'), 400);
+        if (recitedMarked) setTimeout(() => showToast(recitedMarked === 1 ? 'سُجّل ربع من التسميع' : `سُجّلت ${recitedMarked} أرباع من التسميع`, 'info'), 400);
       }, duration);
 
       // لو المتصفح رجّع الصفحة من الذاكرة (زرار الرجوع)، نطبّق علامات التسميع برضه
@@ -2492,7 +2491,7 @@
     }
     function joinSurahNames(names) {
       if (names.length <= 2) return names.join(' و');
-      return `${names.slice(0, 2).join(' و')} و${names.length - 2} سور تانية`;
+      return `${names.slice(0, 2).join(' و')} و${names.length - 2} سور أخرى`;
     }
     // عدد كلمات كل ربع (1..240) من بيانات مصحف المدينة في lab/mushaf.json، نفس عدّ صفحة التسميع
     const RUB_WORDS = [360,302,214,320,359,284,346,337,297,355,331,308,362,376,259,291,368,204,337,363,336,332,344,338,335,294,323,403,280,269,270,332,291,412,278,329,323,304,376,266,269,297,356,360,269,316,333,303,323,259,465,379,384,301,395,268,297,261,262,323,390,341,307,385,366,328,322,350,299,232,299,291,364,280,321,294,280,222,320,308,353,266,309,347,426,284,284,388,321,277,331,346,351,302,333,432,366,393,263,309,298,328,327,330,351,304,340,311,354,262,321,256,303,359,314,395,373,340,283,317,313,340,393,366,406,315,307,307,285,264,302,318,341,300,310,323,345,319,386,282,337,345,352,275,335,283,364,298,391,265,319,356,310,303,312,378,340,263,352,296,328,380,335,415,353,252,288,231,373,230,330,256,346,405,367,331,298,323,299,290,331,322,399,366,326,325,265,344,332,347,237,344,301,305,334,281,324,383,365,375,366,389,342,380,265,257,299,314,333,309,293,289,351,285,359,309,318,378,379,411,215,381,287,249,333,300,331,370,406,333,296,292,352,237,249,277,301,247,317,328];
@@ -2533,7 +2532,7 @@
         return `
         <div class="ds-surface-clean rounded-[28px] p-5 flex flex-col gap-2">
           <span class="text-[18px] font-bold ds-text-primary">ورد اليوم</span>
-          <p class="text-[15px] ds-text-secondary">ضيف محفوظك، ونجهّزلك ورد المراجعة كل يوم.</p>
+          <p class="text-[15px] ds-text-secondary">أضف محفوظك، وسنُجهّز لك ورد المراجعة كل يوم.</p>
           <button type="button" onclick="openAddModal()" class="w-full mt-2 rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
             <span>إضافة محفوظات</span>
           </button>
@@ -2545,7 +2544,7 @@
             <div class="w-full flex items-center justify-between">
               <span class="text-[18px] font-bold ds-text-primary">ورد اليوم</span>
               <span class="flex items-center gap-2">
-                ${carried ? `<span class="px-2.5 py-0.5 rounded-full text-[14px] font-medium" style="background-color: var(--bg-warning-soft); color: var(--color-warning);">فيه أرباع من أمس</span>` : ''}
+                ${carried ? `<span class="px-2.5 py-0.5 rounded-full text-[14px] font-medium" style="background-color: var(--bg-warning-soft); color: var(--color-warning);">أرباع مؤجلة من أمس</span>` : ''}
                 ${chev('var(--text-secondary)')}
               </span>
             </div>
@@ -2562,7 +2561,7 @@
             ${row('الماضي القريب', summary.nearDoneCount, summary.nearItems.length, 'near')}
           ` : ''}
           ${farPoolEmpty
-            ? `<p class="px-3 pt-1 text-[14px] ds-text-secondary" style="padding-bottom:8px">الماضي البعيد بيبدأ مع زيادة محفوظك</p>`
+            ? `<p class="px-3 pt-1 text-[14px] ds-text-secondary" style="padding-bottom:8px">يبدأ الماضي البعيد مع زيادة محفوظك</p>`
             : row('الماضي البعيد', summary.farDoneCount, summary.farTasks.length, 'far')}
           <div class="px-2 flex flex-col items-center gap-2" style="padding-top:10px">
             ${isAllCompleted ? `
@@ -2571,9 +2570,9 @@
               </button>
             ` : `
               <button type="button" onclick="${summary.totalToday > 0 ? `location.href='${RECITE_URL}'` : 'openReviewSession()'}" class="w-full rounded-full ds-btn-primary font-medium flex items-center justify-center gap-2" style="height:54px;font-size:17px">
-                <span>${started ? 'كمّل المراجعة' : 'ابدأ المراجعة الآن'}</span>${chev()}
+                <span>${started ? 'أكمل المراجعة' : 'ابدأ المراجعة الآن'}</span>${chev()}
               </button>
-              ${resumeItem ? `<span class="text-[14px] ds-text-secondary">هتكمل من الربع ${resumeItem.quarter} · ${getItemSurahLabel(resumeItem)}</span>` : ''}
+              ${resumeItem ? `<span class="text-[14px] ds-text-secondary">ستُكمل من الربع ${resumeItem.quarter} · ${getItemSurahLabel(resumeItem)}</span>` : ''}
             `}
           </div>
         </div>`;
@@ -2593,7 +2592,7 @@
     function reciteQuarterBtn(item) {
       if (!window.ANEES_NEW) return '';
       return `
-        <a href="${reciteUrl(item.quarter)}" onclick="event.stopPropagation()" aria-label="سمّع الربع ${item.quarter}" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ds-text-primary active:scale-95 transition-transform" style="background-color: var(--bg-surface-alt);">
+        <a href="${reciteUrl(item.quarter)}" onclick="event.stopPropagation()" aria-label="تسميع الربع ${item.quarter}" class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ds-text-primary active:scale-95 transition-transform" style="background-color: var(--bg-surface-alt);">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg>
         </a>`;
     }
@@ -2941,7 +2940,7 @@
 
           <div>
             <h3 class="text-xl font-bold ds-text-primary tabular-nums">الربع #${String(item.quarter).padStart(2, '0')} · ${getItemSurahLabel(item)}</h3>
-            <p class="text-[16px] ds-text-secondary mt-1.5 leading-relaxed">تحب تسمّع الربع ده، ولا تبدأ منه مراجعة الماضي البعيد؟</p>
+            <p class="text-[16px] ds-text-secondary mt-1.5 leading-relaxed">هل تريد تسميع هذا الربع، أم بدء مراجعة الماضي البعيد منه؟</p>
             <p class="font-quran text-lg ds-text-primary mt-2 px-3 py-2 rounded-2xl ds-pill-soft ayah-single-line">
               ${item.title}
             </p>
@@ -2950,7 +2949,7 @@
           <div class="space-y-2.5">
             <a href="lab/?q=${item.quarter}&from=library" class="w-full h-14 rounded-full ds-btn-primary font-medium text-[18px] flex items-center justify-center gap-2">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg>
-              <span>سمّع الربع</span>
+              <span>تسميع الربع</span>
             </a>
             <button type="button" onclick="confirmStartFarFromRub('${item.id}')" class="w-full h-14 rounded-full font-medium text-[17px] flex items-center justify-center gap-2 ds-text-primary" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
               <span>ابدأ الماضي البعيد من هنا</span>
@@ -3121,7 +3120,7 @@
           <div class="space-y-2.5">
             <h2 class="text-[18px] font-bold ds-text-primary px-1">تثبيت التطبيق على الشاشة الرئيسية</h2>
             <div class="ds-surface-clean rounded-[28px] p-5">
-              <h3 class="text-[18px] font-bold ds-text-primary mb-1">خلي آنيس قريب منك</h3>
+              <h3 class="text-[18px] font-bold ds-text-primary mb-1">اجعل آنيس قريباً منك</h3>
               <p class="text-[14px] ds-text-secondary leading-relaxed mb-4">
                 للوصول السريع واستخدام آنيس بدون إنترنت من قائمة Chrome أو زر المشاركة في Safari، اختر «إضافة إلى الشاشة الرئيسية».
               </p>
@@ -3759,14 +3758,14 @@ ${window.location.href}`);
         <div class="space-y-4">
           <div>
             <h3 class="text-xl font-bold ds-text-primary">الشكاوي والمقترحات</h3>
-            <p class="text-[16px] ds-text-secondary mt-1.5 leading-relaxed">ساعدنا نطوّر آنيس: بلّغنا عن مشكلة قابلتك، أو اقترح حاجة تحسّن تجربتك في التطبيق.</p>
+            <p class="text-[16px] ds-text-secondary mt-1.5 leading-relaxed">ساعدنا في تطوير آنيس: أبلغنا عن مشكلة واجهتك، أو اقترح ما يُحسّن تجربتك في التطبيق.</p>
           </div>
 
           <div class="space-y-2">
             <label for="fbType" class="block text-[14px] font-medium ds-text-secondary px-1">نوع الرسالة</label>
             <div class="anees-select-wrap">
               <select id="fbType" class="anees-select" style="font-size:16px" onchange="feedbackError('')">
-                <option value="" selected disabled>اختار</option>
+                <option value="" selected disabled>اختر</option>
                 <option value="problem">مشكلة</option>
                 <option value="idea">اقتراح</option>
               </select>
@@ -3776,7 +3775,7 @@ ${window.location.href}`);
 
           <div class="space-y-2">
             <label for="fbText" class="block text-[14px] font-medium ds-text-secondary px-1">رسالتك</label>
-            <textarea id="fbText" rows="5" maxlength="2000" oninput="feedbackError('')" placeholder="اكتب اللي حصل أو اقتراحك بالتفصيل…"
+            <textarea id="fbText" rows="5" maxlength="2000" oninput="feedbackError('')" placeholder="اكتب ما حدث أو اقتراحك بالتفصيل…"
               class="w-full p-4 rounded-2xl ds-text-primary text-[16px] leading-relaxed focus:outline-none" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); resize: none;"></textarea>
           </div>
 
@@ -3788,7 +3787,7 @@ ${window.location.href}`);
           <button id="fbSend" type="button" onclick="sendFeedback()" class="w-full h-14 rounded-full ds-btn-primary font-medium text-[18px] flex items-center justify-center gap-2">
             <span>إرسال</span>
           </button>
-          <p class="text-[13px] ds-text-secondary text-center">هنبعت مع رسالتك نسخة التطبيق ونوع الجهاز عشان نفهم المشكلة أسرع.</p>
+          <p class="text-[13px] ds-text-secondary text-center">سنُرسل مع رسالتك إصدار التطبيق ونوع الجهاز لنفهم المشكلة بشكل أسرع.</p>
         </div>
       `);
     }
@@ -3831,13 +3830,13 @@ ${window.location.href}`);
           <div class="flex items-center gap-3 p-2 rounded-2xl" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle);">
             <img src="${src}" alt="الصورة المرفقة" class="w-14 h-14 rounded-xl object-cover shrink-0" />
             <span class="flex-1 text-[15px] ds-text-primary">صورة مرفقة</span>
-            <button type="button" onclick="removeFeedbackPhoto()" aria-label="شيل الصورة" class="w-10 h-10 rounded-full flex items-center justify-center ds-text-secondary">
+            <button type="button" onclick="removeFeedbackPhoto()" aria-label="إزالة الصورة" class="w-10 h-10 rounded-full flex items-center justify-center ds-text-secondary">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
           </div>`;
       } catch (e) {
         feedbackPhoto = null;
-        showToast('مقدرناش نفتح الصورة دي، جرّب صورة تانية', 'error');
+        showToast('تعذّر فتح هذه الصورة، جرّب صورة أخرى', 'error');
       }
     }
 
@@ -3857,11 +3856,11 @@ ${window.location.href}`);
     async function sendFeedback() {
       const type = document.getElementById('fbType').value;
       const text = document.getElementById('fbText').value.trim();
-      if (!type) return feedbackError('اختار نوع الرسالة: مشكلة ولا اقتراح.');
-      if (text.length < 5) return feedbackError('اكتب رسالتك الأول.');
+      if (!type) return feedbackError('اختر نوع الرسالة: مشكلة أم اقتراح.');
+      if (text.length < 5) return feedbackError('اكتب رسالتك أولاً.');
       feedbackError('');
       const btn = document.getElementById('fbSend');
-      btn.disabled = true; btn.style.opacity = '0.6'; btn.querySelector('span').textContent = 'بنبعت…';
+      btn.disabled = true; btn.style.opacity = '0.6'; btn.querySelector('span').textContent = 'جارٍ الإرسال…';
       const fd = new FormData();
       fd.append('type', type);
       fd.append('message', text);
@@ -3880,7 +3879,7 @@ ${window.location.href}`);
         closeUniversalSheet();
         showToast('وصلتنا رسالتك، جزاك الله خيرًا', 'success');
       } catch (e) {
-        feedbackError(navigator.onLine === false ? 'مفيش إنترنت. اتأكد من الاتصال وجرّب تاني.' : 'حصلت مشكلة في الإرسال. جرّب تاني بعد شوية.');
+        feedbackError(navigator.onLine === false ? 'لا يوجد اتصال بالإنترنت. تأكد من الاتصال وحاول مرة أخرى.' : 'حدثت مشكلة أثناء الإرسال. حاول مرة أخرى بعد قليل.');
         btn.disabled = false; btn.style.opacity = ''; btn.querySelector('span').textContent = 'إرسال';
       }
     }

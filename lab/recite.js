@@ -6,7 +6,7 @@
   'use strict';
 
   const BUNDLE = 'vendor/tilawa-web.js?v=1.0.0-rc.1';
-  const KIND = { wrong_word: 'كلمة غلط', omitted_word: 'كلمة ناقصة', added_word: 'كلمة زيادة', skipped_passage: 'تخطّي جزء' };
+  const KIND = { wrong_word: 'كلمة خاطئة', omitted_word: 'كلمة ناقصة', added_word: 'كلمة زائدة', skipped_passage: 'تخطٍّ لجزء' };
   // وضع البوابة: الصفحة متتخطّاش كلمة. تقف عند أول كلمة مش متأكدين منها لحد ما تتقال صح أو تتكشف.
   const CONF = 0.5;      // أقل ثقة لمرشح غير مقفول (تقديري)
   const MAX_STEP = 3;    // أقصى عدد كلمات يتكشف في حدث واحد (المحرك ممكن يبعت أكتر من كلمة مرة واحدة)
@@ -17,6 +17,10 @@
   // أي كلمة تانية: تظهر لو القارئ وقف عندها PAUSE_MS والمحرك ماسك المكان وواثق فيها (عشان ميحسش إنها هنّجت).
   // لو طلعت غلط بعد كده، المحرك بيأكد لما اللي بعدها يبدأ والصفحة بترجع لها (PULLBACK). الأرقام تقديرية.
   const PAUSE_MS = 1000, PAUSE_CONF = 0.75;
+  // الكلمات القصيرة (إذا، إن، من...) المحرك بيسمعها بثقة أقل من PAUSE_CONF، فكانت الصفحة بتفضل واقفة
+  // من غير ما تكشفها ولا تقول غلط لو القارئ وقف يستنى. لو المحرك سامعها في مكانها ووقف القارئ
+  // UNSURE_MS من غير أي شك في غلط، تتكشف. تقديري (بلاغ محمود 30 نوفمبر).
+  const UNSURE_MS = 1800;
   // الكلمة متتكشفش غير لما اللي بعدها يبدأ، وبعدها نستنى GRACE_MS: المحرك بيشك في الكلمة الغلط
   // ساعة ما الكلمة اللي بعدها تبدأ، فلو شك فيها في المهلة دي الصفحة تقف عندها. تقديري.
   const GRACE_MS = 350;
@@ -54,7 +58,7 @@
       if (k < pos || pos >= n) return false;
       if (k === pos) { set(pos, 'ok'); if (lastErr && lastErr.k === pos) lastErr = null; sus.delete(pos); pos++; return true; }
       if (gated()) return false;               // واقفين: لازم الكلمة الحالية الأول
-      if (k - pos > MAX_STEP) return gate('الكلمة دي مش واضحة');
+      if (k - pos > MAX_STEP) return gate('هذه الكلمة غير واضحة');
       for (let i = pos; i <= k; i++) { set(i, 'ok'); sus.delete(i); }
       pos = k + 1; return true;
     }
@@ -146,7 +150,7 @@
       if (m) { try { await m.stop(); } catch (_) {} }
     }
 
-    let head = -1, headTimer = null, pendTo = -1, pendTimer = null, headSure = false;
+    let head = -1, headTimer = null, pendTo = -1, pendTimer = null, headSure = false, headAt = 0;
     function afterMove() {
       if (track.done) { stop(); ui.done && ui.done(); return; }
       if (want && segs[seg] && track.pos > segs[seg].end) nextSegment();
@@ -157,13 +161,14 @@
     function settle() {
       headTimer = null;
       if (head < 0 || head !== track.pos || track.gated || track.sus.has(head)) return;
-      if (!isEnd(head) && !headSure) return;              // في نص الآية: لازم المحرك يكون واثق
+      // في نص الآية ومش واثق: نستنى لحد UNSURE_MS من أول ما سمعها، وبعدين نكشفها لو مفيش شك
+      if (!isEnd(head) && !headSure) { const left = UNSURE_MS - (Date.now() - headAt); if (left > 30) { headTimer = setTimeout(settle, left); return; } }
       if (track.heard(head)) { ui.render(); afterMove(); }
     }
     // sure: آخر حدث كان مقفول على الكلمة دي بثقة عالية
     function setHead(k, sure) {
       if (k === head) { if (sure && !headSure) { headSure = true; if (!headTimer) headTimer = setTimeout(settle, PAUSE_MS); } return; }
-      head = k; headSure = !!sure; clearTimeout(headTimer);
+      head = k; headSure = !!sure; headAt = Date.now(); clearTimeout(headTimer);
       headTimer = setTimeout(settle, isEnd(k) ? SETTLE_MS : PAUSE_MS);
     }
     // نوقف عند الكلمة k: اللي قبلها يظهر، وهي تتعلّم غلط
@@ -204,7 +209,7 @@
           } else if (k === p) {
             setHead(k, locked && c.confidence >= PAUSE_CONF);   // بينطقها دلوقتي: نستنى اللي بعدها أو وقفة
           } else if (locked && k - p > MAX_STEP + 1) {
-            moved = stopAt(p, 'الكلمة دي مش واضحة');
+            moved = stopAt(p, 'هذه الكلمة غير واضحة');
           } else {
             schedule(k - 1); setHead(k, locked && c.confidence >= PAUSE_CONF);   // بدأ الكلمة k: اللي قبلها يظهروا بعد المهلة
           }
@@ -246,11 +251,11 @@
     function fail(err) {
       want = false; ui.mic(false);
       const r = err && err.reason;
-      if (r === 'denied') ui.status('المايك مش مسموح. فعّل الإذن من إعدادات المتصفح.');
-      else if (r === 'unavailable') ui.status('مفيش مايك متاح، يمكن تطبيق تاني ماسكه.');
-      else if (r === 'insecure-context') ui.status('المايك محتاج https.');
-      else if (err && err.name === 'TilawaLoadError') ui.status('تعذّر تحميل المحرك. اتأكد من الإنترنت أول مرة.');
-      else if (err && err.name === 'TypeError') ui.status('تعذّر تحميل المحرك. اتأكد من النت واضغط المايك تاني.');
+      if (r === 'denied') ui.status('الميكروفون غير مسموح. فعّل الإذن من إعدادات المتصفح.');
+      else if (r === 'unavailable') ui.status('لا يوجد ميكروفون متاح، ربما يستخدمه تطبيق آخر.');
+      else if (r === 'insecure-context') ui.status('الميكروفون يحتاج إلى اتصال آمن (https).');
+      else if (err && err.name === 'TilawaLoadError') ui.status('تعذّر تحميل المحرك. تأكد من الاتصال بالإنترنت عند أول استخدام.');
+      else if (err && err.name === 'TypeError') ui.status('تعذّر تحميل المحرك. تأكد من الاتصال بالإنترنت واضغط على الميكروفون مرة أخرى.');
       else ui.status('خطأ في المحرك: ' + ((err && err.message) || err));
     }
 
