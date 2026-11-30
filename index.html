@@ -919,6 +919,14 @@
     let isReviewOpen = false;
     let librarySearch = '';
     let expandedJuzIds = new Set(); // Tracks which Juz accordions are expanded beyond 5 items
+    let libraryTab = 'quarters';      // تبويبات المحفوظات: quarters | surahs | pages
+    let expandedPageJuz = new Set();
+    // بيانات صفحات مصحف المدينة (604 صفحة)، محسوبة من lab/mushaf.json:
+    // RUB_PAGES[n-1] = [أول صفحة، آخر صفحة] للربع n. SURAH_PAGES[s-1] = [أول صفحة، آخر صفحة] للسورة s.
+    // PAGE_SURAH[p-1] = السورة اللي في أول صفحة p.
+    const RUB_PAGES = [[1,5],[5,7],[7,9],[9,11],[11,14],[14,16],[17,19],[19,21],[22,24],[24,26],[27,29],[29,31],[32,34],[34,37],[37,39],[39,41],[42,44],[44,46],[46,48],[49,51],[51,54],[54,56],[56,59],[59,62],[62,64],[64,66],[67,69],[69,72],[72,74],[74,76],[77,78],[79,81],[82,84],[84,87],[87,89],[89,92],[92,94],[94,96],[97,99],[100,101],[102,103],[104,106],[106,109],[109,112],[112,114],[114,116],[117,119],[119,121],[121,124],[124,125],[126,129],[129,131],[132,134],[134,136],[137,139],[140,141],[142,144],[144,146],[146,148],[148,150],[151,153],[154,156],[156,158],[158,161],[162,164],[164,167],[167,169],[170,172],[173,175],[175,176],[177,179],[179,181],[182,184],[184,186],[187,189],[189,192],[192,194],[194,196],[196,199],[199,201],[201,204],[204,206],[206,209],[209,211],[212,214],[214,216],[217,219],[219,221],[222,224],[224,226],[226,228],[228,231],[231,233],[233,236],[236,238],[238,241],[242,244],[244,247],[247,249],[249,251],[252,253],[254,256],[256,259],[259,261],[262,264],[264,267],[267,270],[270,272],[272,275],[275,277],[277,279],[280,281],[282,284],[284,286],[287,289],[289,292],[292,295],[295,297],[297,299],[299,301],[302,304],[304,306],[306,309],[309,312],[312,315],[315,317],[317,319],[319,321],[322,324],[324,326],[326,329],[329,331],[332,334],[334,336],[336,339],[339,341],[342,344],[344,346],[347,349],[350,351],[352,354],[354,356],[356,359],[359,361],[362,364],[364,366],[367,369],[369,371],[371,374],[374,376],[377,379],[379,381],[382,384],[384,386],[386,388],[389,391],[392,394],[394,396],[396,399],[399,401],[402,404],[404,407],[407,410],[410,413],[413,415],[415,417],[418,420],[420,421],[422,424],[425,426],[426,429],[429,431],[431,433],[433,436],[436,439],[439,441],[442,444],[444,446],[446,449],[449,451],[451,454],[454,456],[456,459],[459,461],[462,464],[464,467],[467,469],[469,471],[472,474],[474,477],[477,479],[479,481],[482,484],[484,486],[486,488],[488,491],[491,493],[493,496],[496,499],[499,502],[502,504],[505,507],[507,510],[510,513],[513,515],[515,517],[517,519],[519,521],[522,524],[524,526],[526,529],[529,531],[531,534],[534,536],[536,539],[539,541],[542,544],[544,547],[547,550],[550,552],[553,554],[554,557],[558,559],[560,561],[562,564],[564,566],[566,569],[569,571],[572,574],[575,577],[577,579],[579,581],[582,584],[585,586],[587,589],[589,591],[591,594],[594,596],[596,600],[600,604]];
+    const SURAH_PAGES = [[1,1],[2,49],[50,76],[77,106],[106,127],[128,150],[151,176],[177,186],[187,207],[208,221],[221,235],[235,248],[249,255],[255,261],[262,267],[267,281],[282,293],[293,304],[305,312],[312,321],[322,331],[332,341],[342,349],[350,359],[359,366],[367,376],[377,385],[385,396],[396,404],[404,410],[411,414],[415,417],[418,427],[428,434],[434,440],[440,445],[446,452],[453,458],[458,467],[467,476],[477,482],[483,489],[489,495],[496,498],[499,502],[502,506],[507,510],[511,515],[515,517],[518,520],[520,523],[523,525],[526,528],[528,531],[531,534],[534,537],[537,541],[542,545],[545,548],[549,551],[551,552],[553,554],[554,555],[556,557],[558,559],[560,561],[562,564],[564,566],[566,568],[568,570],[570,571],[572,573],[574,575],[575,577],[577,578],[578,580],[580,581],[582,583],[583,584],[585,586],[586,586],[587,587],[587,589],[589,590],[590,590],[591,591],[591,592],[592,593],[593,594],[594,595],[595,595],[595,596],[596,596],[596,597],[597,597],[597,598],[598,598],[598,599],[599,599],[599,600],[600,600],[600,600],[601,601],[601,601],[601,601],[602,602],[602,602],[602,602],[603,603],[603,603],[603,603],[604,604],[604,604],[604,604]];
+    const PAGE_SURAH = [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,8,8,8,8,8,8,8,8,8,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10,10,10,11,11,11,11,11,11,11,11,11,11,11,11,11,11,12,12,12,12,12,12,12,12,12,12,12,12,12,13,13,13,13,13,13,13,14,14,14,14,14,14,15,15,15,15,15,15,16,16,16,16,16,16,16,16,16,16,16,16,16,16,17,17,17,17,17,17,17,17,17,17,17,17,18,18,18,18,18,18,18,18,18,18,18,19,19,19,19,19,19,19,19,20,20,20,20,20,20,20,20,20,21,21,21,21,21,21,21,21,21,21,22,22,22,22,22,22,22,22,22,22,23,23,23,23,23,23,23,23,24,24,24,24,24,24,24,24,24,24,25,25,25,25,25,25,25,26,26,26,26,26,26,26,26,26,26,27,27,27,27,27,27,27,27,27,28,28,28,28,28,28,28,28,28,28,28,29,29,29,29,29,29,29,29,30,30,30,30,30,30,31,31,31,31,32,32,32,33,33,33,33,33,33,33,33,33,33,34,34,34,34,34,34,34,35,35,35,35,35,35,36,36,36,36,36,37,37,37,37,37,37,37,38,38,38,38,38,38,39,39,39,39,39,39,39,39,39,40,40,40,40,40,40,40,40,40,41,41,41,41,41,41,42,42,42,42,42,42,42,43,43,43,43,43,43,44,44,44,45,45,45,45,46,46,46,46,47,47,47,47,48,48,48,48,48,49,49,50,50,50,51,51,51,52,52,53,53,53,54,54,54,55,55,55,56,56,56,57,57,57,57,58,58,58,58,59,59,59,60,60,60,61,62,62,63,64,64,65,65,66,66,67,67,67,68,68,69,69,70,70,71,72,72,73,73,74,74,75,76,76,77,78,78,79,80,80,82,83,83,84,86,87,88,89,90,92,94,96,98,100,103,106,109,112];
     let settingsLimitWarning = '';
 
     // Onboarding State
@@ -2815,6 +2823,109 @@
       }).filter(Boolean);
     }
 
+    function setLibraryTab(tab) {
+      libraryTab = tab;
+      librarySearch = '';
+      renderApp();
+    }
+
+    function renderLibraryList() {
+      if (libraryTab === 'surahs') return renderSurahList();
+      if (libraryTab === 'pages') return renderPagesList();
+      const groups = getLibraryJuzGroups();
+      return groups.length ? groups.map(group => renderJuzArchiveCard(group)).join('') : libraryEmptySearch();
+    }
+
+    function libraryEmptySearch() {
+      return `<p class="text-center text-[15px] ds-text-secondary py-8">لا توجد نتائج مطابقة.</p>`;
+    }
+
+    const LIB_MIC = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg>`;
+    const libMicBadge = () => `<span class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 ds-text-primary" style="background-color: var(--bg-surface-alt);">${LIB_MIC}</span>`;
+
+    // السور اللي فيها محفوظ (ولو ربع أو صفحة)، وكل الـ 114 لو المصحف كله محفوظ
+    function getLibrarySurahs() {
+      const ids = new Set();
+      if (state.items.length >= 240) for (let i = 1; i <= 114; i++) ids.add(i);
+      else state.items.forEach(it => (it.surahIds || [it.surahId]).forEach(id => ids.add(id)));
+      const q = normalizeArabicForSearch(librarySearch);
+      return [...ids].sort((a, b) => a - b).filter(id => !q || normalizeArabicForSearch(getSurahName(id)).includes(q) || String(id) === librarySearch.trim());
+    }
+
+    function renderSurahList() {
+      const list = getLibrarySurahs();
+      if (!list.length) return libraryEmptySearch();
+      return `
+        <div class="ds-surface-clean rounded-[24px] overflow-hidden divide-y ds-border">
+          ${list.map(id => {
+            const [a, b] = SURAH_PAGES[id - 1];
+            return `
+              <a href="lab/?surah=${id}&from=library" aria-label="تسميع سورة ${getSurahName(id)}" class="px-4 py-3.5 flex items-center gap-3 active:bg-black/[0.03] transition-colors">
+                <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-[14px] font-bold tabular-nums" style="background-color: var(--bg-success-soft); color: var(--color-success);">${id}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[16px] font-bold ds-text-primary">سورة ${getSurahName(id)}</span>
+                  <span class="block text-[14px] ds-text-secondary tabular-nums mt-0.5">${a === b ? `صفحة ${a}` : `الصفحات ${a} - ${b}`}</span>
+                </span>
+                ${libMicBadge()}
+              </a>`;
+          }).join('')}
+        </div>`;
+    }
+
+    // الصفحات المحفوظة: أي صفحة فيها جزء من ربع محفوظ، مقسّمة بالجزء
+    function getLibraryPageGroups() {
+      const pages = new Set();
+      state.items.forEach(it => { const r = RUB_PAGES[it.quarter - 1]; if (r) for (let p = r[0]; p <= r[1]; p++) pages.add(p); });
+      const juzStart = []; for (let j = 0; j < 30; j++) juzStart.push(RUB_PAGES[j * 8][0]);
+      const juzOf = p => { let j = 0; while (j < 29 && juzStart[j + 1] <= p) j++; return j + 1; };
+      const q = librarySearch.trim(), qn = normalizeArabicForSearch(q);
+      const groups = [];
+      [...pages].sort((a, b) => a - b).forEach(p => {
+        if (q && String(p) !== q && !normalizeArabicForSearch(getSurahName(PAGE_SURAH[p - 1])).includes(qn)) return;
+        const j = juzOf(p);
+        let g = groups.find(x => x.juzId === j);
+        if (!g) { g = { juzId: j, juzName: JUZ_NAMES[j - 1], pages: [] }; groups.push(g); }
+        g.pages.push(p);
+      });
+      return groups;
+    }
+
+    function renderPagesList() {
+      const groups = getLibraryPageGroups();
+      if (!groups.length) return libraryEmptySearch();
+      return groups.map(g => {
+        const open = expandedPageJuz.has(g.juzId) || librarySearch.trim();
+        const shown = open ? g.pages : g.pages.slice(0, 6);
+        const rest = g.pages.length - 6;
+        return `
+          <div class="ds-surface-clean rounded-[24px] overflow-hidden">
+            <div class="px-4 py-3 flex items-center gap-2" style="background-color: var(--bg-success-soft);">
+              <h3 class="text-[16px] font-bold ds-text-primary">${g.juzName}</h3>
+              <span class="text-[14px] font-medium ds-text-secondary tabular-nums">(${g.pages.length} ${g.pages.length <= 10 && g.pages.length > 2 ? 'صفحات' : 'صفحة'})</span>
+            </div>
+            <div class="divide-y ds-border">
+              ${shown.map(p => `
+                <a href="lab/?page=${p}&from=library" aria-label="التسميع من صفحة ${p}" class="px-4 py-3 flex items-center gap-3 active:bg-black/[0.03] transition-colors">
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[16px] font-bold ds-text-primary tabular-nums">صفحة ${p}</span>
+                    <span class="block text-[14px] ds-text-secondary mt-0.5">سورة ${getSurahName(PAGE_SURAH[p - 1])}</span>
+                  </span>
+                  ${libMicBadge()}
+                </a>`).join('')}
+            </div>
+            ${!librarySearch.trim() && rest > 0 ? `
+              <button type="button" onclick="togglePageJuz(${g.juzId})" class="w-full py-3 px-4 border-t ds-border text-[14px] font-bold flex items-center justify-center gap-1.5" style="color: var(--color-success);">
+                <span>${open ? 'إخفاء الصفحات الإضافية' : `عرض كل الصفحات (${g.pages.length})`}</span>
+              </button>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function togglePageJuz(j) {
+      if (expandedPageJuz.has(j)) expandedPageJuz.delete(j); else expandedPageJuz.add(j);
+      renderApp();
+    }
+
     function renderLibraryView() {
       if (state.items.length === 0) {
         return `
@@ -2836,7 +2947,11 @@
         `;
       }
 
-      const filteredGroups = getLibraryJuzGroups();
+      const tabBtn = (id, label) => `
+        <button type="button" role="tab" aria-selected="${libraryTab === id}" onclick="setLibraryTab('${id}')"
+          class="flex-1 h-10 rounded-full text-[15px] ${libraryTab === id ? 'font-bold ds-text-primary' : 'font-medium ds-text-secondary'} transition"
+          style="${libraryTab === id ? 'background-color: var(--bg-surface); box-shadow: 0 1px 6px rgba(32,33,31,.08);' : ''}">${label}</button>`;
+      const placeholder = libraryTab === 'surahs' ? 'ابحث باسم السورة...' : libraryTab === 'pages' ? 'ابحث برقم الصفحة أو اسم السورة...' : 'ابحث باسم السورة أو الجزء أو بداية الربع...';
 
       return `
         <div class="space-y-4 smart-fade">
@@ -2848,13 +2963,18 @@
             </span>
           </div>
 
+          <!-- تبويبات: الأرباع، السور، الصفحات -->
+          <div role="tablist" aria-label="طريقة العرض" class="flex gap-1 p-1 rounded-full ds-pill-soft">
+            ${tabBtn('quarters', 'الأرباع')}${tabBtn('surahs', 'السور')}${tabBtn('pages', 'الصفحات')}
+          </div>
+
           <!-- Search Pill Input -->
           <div class="relative">
             <input
               type="text"
               value="${escapeHTML(librarySearch)}"
               oninput="handleLibrarySearch(this.value)"
-              placeholder="ابحث باسم السورة أو الجزء أو بداية الربع..."
+              placeholder="${placeholder}"
               class="anees-input pr-11 text-[16px]"
             />
             <svg class="w-5 h-5 ds-text-secondary absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2865,7 +2985,7 @@
 
           <!-- Juz Accordion Cards -->
           <div id="libraryJuzCardsList" class="space-y-4">
-            ${filteredGroups.map(group => renderJuzArchiveCard(group)).join('')}
+            ${renderLibraryList()}
           </div>
         </div>
       `;
@@ -2994,7 +3114,7 @@
       librarySearch = val;
       const listEl = document.getElementById('libraryJuzCardsList');
       if (!listEl) return;
-      listEl.innerHTML = getLibraryJuzGroups().map(group => renderJuzArchiveCard(group)).join('');
+      listEl.innerHTML = renderLibraryList();
     }
 
     function toggleJuzExpand(juzId) {

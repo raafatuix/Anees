@@ -208,7 +208,8 @@ button:disabled{opacity:.4;cursor:default}
   let data=null, idx=null, rc=null, spans=[], rngWords=[], pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
   let wird=null;   // {date, key, all:[{n,kind}], words:{n:عدد الكلمات}, total} لما الصفحة جاية من ورد آنيس
   let segs=[], seg=0;
-  let single=0;     // تسميع ربع واحد من المحفوظات (?q=N)  // مقاطع التسميع بالترتيب: كل مقطع أرباع متتالية من نوع واحد (قريب/بعيد)
+  let single=0;     // تسميع ربع واحد من المحفوظات (?q=N)
+  let free=null;    // تسميع حر من المحفوظات: {kind:'surah',s} أو {kind:'page',from,to}، بنطاق كلمات [a,b]  // مقاطع التسميع بالترتيب: كل مقطع أرباع متتالية من نوع واحد (قريب/بعيد)
   const Q=new URLSearchParams(location.search);
 
   function toast(t,ms){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2600); }
@@ -331,6 +332,18 @@ button:disabled{opacity:.4;cursor:default}
       start([MushafLab.rubRange(idx,LAB_QUARTERS,qn)]);
       return;
     }
+    // سورة كاملة من المحفوظات
+    const sn=+Q.get('surah');
+    if(sn>=1&&sn<=114){
+      const a=idx.verseFirst[sn+':1'], nx=sn<114?idx.verseFirst[(sn+1)+':1']:null;
+      const b=nx!=null?nx-1:idx.words.length-1;
+      free={kind:'surah',s:sn,a,b}; $('ptxt').textContent='تسميع سورة '+data.names[sn];
+      start([[a,b]]);
+      return;
+    }
+    // من صفحة لآخر المصحف: على أجزاء (لحد آخر الجزء) عشان الذاكرة، وبعدين «أكمل»
+    const pg=+Q.get('page');
+    if(pg>=1&&pg<=604){ startPages(pg); return; }
     if(Q.get('wird')==='today'){
       const st=lsGet('anees_quran_v2'); const list=MushafLab.wirdFromAppState(st);
       if(list.length){
@@ -356,6 +369,27 @@ button:disabled{opacity:.4;cursor:default}
     else { const a=Math.max(1,Math.min(604,+$('p1').value||1)), b=Math.max(a,Math.min(604,+$('p2').value||a)); r=[MushafLab.pageRange(idx,a,b)]; }
     $('shRange').classList.remove('on'); openLoad(); start(r);
   };
+
+  function juzEndPage(p){
+    // آخر صفحة في الجزء اللي فيه p: الصفحة اللي قبل بداية الجزء اللي بعده
+    for(let j=1;j<30;j++){ const q=LAB_QUARTERS[j*8], w=idx.words[idx.verseFirst[q[0]+':'+q[1]]]; if(w.p>p) return w.p-1; }
+    return 604;
+  }
+  function startPages(from){
+    const to=Math.max(from,juzEndPage(from)), r=MushafLab.pageRange(idx,from,to);
+    free={kind:'page',from,to,a:r[0],b:r[1]}; $('ptxt').textContent='التسميع من صفحة '+AR(from);
+    try{ const u=new URL(location.href); u.searchParams.set('page',from); history.replaceState(null,'',u); }catch(_){}
+    start([r]);
+  }
+  // الأرباع اللي اتسمّعت كلها جوه النطاق [a,b] ومن ورد النهارده: تتعلّم في آنيس
+  function markCovered(a,b){
+    const st=lsGet('anees_quran_v2'); if(!st) return 0;
+    const today=new Set(MushafLab.wirdFromAppState(st).map(w=>w.n)); let n=0;
+    const date=(st.todaySession&&st.todaySession.date)||'', m=lsGet(MARKS_KEY), prev=(m&&m.date===date&&Array.isArray(m.quarters))?m.quarters:[], add=[];
+    today.forEach(q=>{ const [x,y]=MushafLab.rubRange(idx,LAB_QUARTERS,q); if(x>=a&&y<=b){ add.push(q); n++; } });
+    if(add.length) lsSet(MARKS_KEY,{date,quarters:[...new Set([...prev,...add])]});
+    return n;
+  }
 
   // اللي خلص النهارده: متعلّم في آنيس، أو اتسمّع ولسه آنيس متفتحش
   function doneSet(){
@@ -598,6 +632,16 @@ button:disabled{opacity:.4;cursor:default}
       if(inWird){ const date=(st.todaySession&&st.todaySession.date)||'', m=lsGet(MARKS_KEY), prev=(m&&m.date===date&&Array.isArray(m.quarters))?m.quarters:[];
         lsSet(MARKS_KEY,{date,quarters:[...new Set([...prev,single])]}); }
       sheet('تبارك الله فيك','أتممت تسميع الربع '+AR(single)+(inWird?'، وسُجّل في ورد اليوم.':'.'),'العودة إلى آنيس',()=>{ location.href='../?from=recite'; },'star');
+      return;
+    }
+    if(free){
+      const n=markCovered(free.a,free.b), note=n?(n===1?' وسُجّل ربع من ورد اليوم.':' وسُجّلت '+AR(n)+' أرباع من ورد اليوم.'):'';
+      if(free.kind==='page'&&free.to<604){
+        const nx=free.to+1;
+        sheet('أتممت حتى صفحة '+AR(free.to),'بارك الله فيك.'+note+' هل تريد أن تُكمل من صفحة '+AR(nx)+'؟','أكمل من صفحة '+AR(nx),()=>{ closeSheet(); openLoad(); startPages(nx); });
+      } else {
+        sheet('تبارك الله فيك',(free.kind==='surah'?'أتممت تسميع سورة '+data.names[free.s]+'.':'أتممت التسميع حتى آخر المصحف.')+note,'العودة إلى آنيس',()=>{ location.href='../?from=recite'; },'star');
+      }
       return;
     }
     if(!wird){ toast('أتممت التسميع، ما شاء الله.',4000); return; }
