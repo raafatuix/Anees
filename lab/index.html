@@ -207,7 +207,8 @@ button:disabled{opacity:.4;cursor:default}
   const SAVE_KEY='anees_recite_v1', MARKS_KEY='anees_recite_marks';
   let data=null, idx=null, rc=null, spans=[], rngWords=[], pageEls=new Map(), pageList=[], cur=0, hideOn=true, rubStarts=[], pageFirst=[];
   let wird=null;   // {date, key, all:[{n,kind}], words:{n:عدد الكلمات}, total} لما الصفحة جاية من ورد آنيس
-  let segs=[], seg=0;  // مقاطع التسميع بالترتيب: كل مقطع أرباع متتالية من نوع واحد (قريب/بعيد)
+  let segs=[], seg=0;
+  let single=0;     // تسميع ربع واحد من المحفوظات (?q=N)  // مقاطع التسميع بالترتيب: كل مقطع أرباع متتالية من نوع واحد (قريب/بعيد)
   const Q=new URLSearchParams(location.search);
 
   function toast(t,ms){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2600); }
@@ -305,6 +306,13 @@ button:disabled{opacity:.4;cursor:default}
     LAB_QUARTERS.forEach((q,i)=>{ const o=document.createElement('option'); o.value=i+1; o.textContent='الربع '+AR(i+1)+' — '+data.names[q[0]]+' '+AR(q[1]); $('rubSel').appendChild(o); rubStarts.push(idx.verseFirst[q[0]+':'+q[1]]); });
     for(let p=1;p<=604;p++) pageFirst[p]=-1;
     idx.words.forEach((w,i)=>{ if(pageFirst[w.p]<0) pageFirst[w.p]=i; });
+    // ربع واحد من المحفوظات، حتى لو مش في ورد النهارده
+    const qn=+Q.get('q');
+    if(qn>=1&&qn<=LAB_QUARTERS.length){
+      single=qn; $('ptxt').textContent='تسميع الربع '+AR(qn);
+      start([MushafLab.rubRange(idx,LAB_QUARTERS,qn)]);
+      return;
+    }
     if(Q.get('wird')==='today'){
       const st=lsGet('anees_quran_v2'); const list=MushafLab.wirdFromAppState(st);
       if(list.length){
@@ -566,6 +574,14 @@ button:disabled{opacity:.4;cursor:default}
   function closeSheet(){ $('scrim').classList.remove('on'); $('shDone').classList.remove('on'); }
   function onDone(){
     if(rc) rc.stop(); setAlert(false);
+    if(single){
+      // لو الربع ده من ورد النهارده، يتعلّم في آنيس
+      const st=lsGet('anees_quran_v2'), inWird=MushafLab.wirdFromAppState(st).some(w=>w.n===single);
+      if(inWird){ const date=(st.todaySession&&st.todaySession.date)||'', m=lsGet(MARKS_KEY), prev=(m&&m.date===date&&Array.isArray(m.quarters))?m.quarters:[];
+        lsSet(MARKS_KEY,{date,quarters:[...new Set([...prev,single])]}); }
+      sheet('تبارك الله فيك','أتممت تسميع الربع '+AR(single)+(inWird?'، واتعلّم في ورد النهارده.':'.'),'الرجوع لآنيس',()=>{ location.href='../?from=recite'; },'star');
+      return;
+    }
     if(!wird){ toast('خلّصت، ما شاء الله.',4000); return; }
     const next=segs[seg+1];
     if(next){
