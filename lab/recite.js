@@ -23,9 +23,12 @@
   const STOP_ON = { wrong_word: 1, omitted_word: 1, skipped_passage: 1 };    // لو خطأ اتأكد على كلمة ظهرت من شوية، نرجع لها ونخبّي اللي بعدها
   let libP = null, tilawaP = null;
   function lib() { return libP || (libP = import(new URL(BUNDLE, document.baseURI).href).catch(e => { libP = null; throw e; })); }
-  function engine(onProgress) {
+  // opts.providers: ['wasm'] للأجهزة اللي الصفحة قفلت عندها قبل كده (من غير WebGPU)
+  function engine(onProgress, opts) {
     if (!tilawaP) {
-      tilawaP = lib().then(m => m.createTilawa({ onProgress })).catch(e => { tilawaP = null; throw e; });
+      const o = { onProgress };
+      if (opts && opts.providers) o.providers = opts.providers;
+      tilawaP = lib().then(m => m.createTilawa(o)).catch(e => { tilawaP = null; throw e; });
     }
     return tilawaP;
   }
@@ -276,7 +279,7 @@
   }
 
   // تحميل المحرك مسبقًا (شاشة التحميل)
-  function preload(onProgress) { return engine(onProgress); }
+  function preload(onProgress, opts) { return engine(onProgress, opts); }
   const api = { createTrack, createReciter, preload, KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabRecite = api;
 })(typeof window !== 'undefined' ? window : globalThis);

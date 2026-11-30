@@ -197,7 +197,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130e"></script>
+<script src="recite.js?v=20261130g"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -213,6 +213,35 @@ button:disabled{opacity:.4;cursor:default}
   function toast(t,ms){ const e=$('toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',ms||2600); }
   function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(_){ return null; } }
   function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }
+
+  // ===== تشخيص: لو الصفحة اتقفلت أو التحميل فشل، بنبعت لمحمود على تليجرام آخر خطوة وصلنالها =====
+  // الصفحة بتسجّل آخر خطوة في DIAG_KEY. لو اتقفلت عادي (pagehide أو راح الخلفية) بتتعلّم «نضيفة».
+  // لو لقيناها مش نضيفة عند الفتح يبقى الصفحة اتقفلت غصب (زي «A problem repeatedly occurred»):
+  // بنبعت تشخيص، والجهاز ده بس يشتغل بعد كده من غير WebGPU (SAFE_KEY).
+  const DIAG_KEY='anees_diag', SAFE_KEY='anees_engine_safe', DIAG_URL='https://anees-feedback.raafatuix.workers.dev';
+  let diag={stage:'start',t:Date.now(),clean:false};
+  function crumb(stage,extra){ if(diag.stage===stage&&!extra) return; diag=Object.assign({},diag,extra||{},{stage,t:Date.now(),clean:false}); lsSet(DIAG_KEY,diag); }
+  function cleanExit(){ diag.clean=true; lsSet(DIAG_KEY,diag); }
+  addEventListener('pagehide',cleanExit);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) cleanExit(); else { diag.clean=false; lsSet(DIAG_KEY,diag); } });
+  function sendDiag(kind,info){
+    try{
+      const fd=new FormData(); fd.append('type','diag');
+      fd.append('message',kind+'\n'+JSON.stringify(info).slice(0,1500));
+      fd.append('meta',JSON.stringify({build:'lab-2026-11-30',host:location.hostname,ua:navigator.userAgent,
+        standalone:!!((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone),
+        screen:screen.width+'x'+screen.height,items:'-'}));
+      fetch(DIAG_URL,{method:'POST',body:fd,keepalive:true}).catch(()=>{});
+    }catch(_){}
+  }
+  (function(){
+    const prev=lsGet(DIAG_KEY);
+    if(prev&&prev.clean===false&&Date.now()-prev.t<30*60*1000){
+      lsSet(SAFE_KEY,'wasm');
+      sendDiag('crash',Object.assign({},prev,{gpu:'gpu' in navigator,mem:navigator.deviceMemory||null}));
+    }
+    lsSet(DIAG_KEY,diag);
+  })();
 
   // ===== Skeleton: 15 سطر متقطعة بأطراف دايرية لحد ما خط المصحف يتحمّل =====
   function skeleton(){
@@ -231,7 +260,11 @@ button:disabled{opacity:.4;cursor:default}
   function loading(step,frac,text,sub){ const [a,b]=L[step]; const pct=Math.round(a+(b-a)*Math.max(0,Math.min(1,frac))); $('lBar').style.width=pct+'%'; $('lPct').textContent=AR(pct)+'%'; if(text!=null) $('lText').textContent=text; $('lSub').textContent=sub||''; }
   function openLoad(){ $('lRetry').hidden=true; $('scrim').classList.add('on'); $('shLoad').classList.add('on'); }
   function closeLoad(){ $('shLoad').classList.remove('on'); if(!document.querySelector('.sheet.on:not(#shLoad)')) $('scrim').classList.remove('on'); }
-  function loadFail(text,retry){ $('lText').textContent=text; $('lRetry').hidden=false; $('lRetry').onclick=()=>{ $('lRetry').hidden=true; retry(); }; }
+  function loadFail(text,retry,err){
+    $('lText').textContent=text; $('lSub').textContent=err?String(err.message||err).slice(0,140):'';
+    $('lRetry').hidden=false; $('lRetry').onclick=()=>{ $('lRetry').hidden=true; retry(); };
+    sendDiag('fail',{stage:diag.stage,text,err:err?String(err.message||err).slice(0,600):null,gpu:'gpu' in navigator,safe:lsGet(SAFE_KEY)});
+  }
   async function fetchMushaf(){
     const r=await fetch('mushaf.json?v=20261125c'); if(!r.ok) throw new Error(r.status);
     if(!r.body||!r.body.getReader) return r.json();
@@ -241,21 +274,30 @@ button:disabled{opacity:.4;cursor:default}
     return JSON.parse(new TextDecoder().decode(buf));
   }
   function boot(){
-    openLoad(); loading('mushaf',0,'بحمّل المصحف...');
+    openLoad(); loading('mushaf',0,'بحمّل المصحف...'); crumb('mushaf');
     fetchMushaf().then(d=>{ data=d; idx=MushafLab.buildIndex(d); loading('mushaf',1); init(); })
-      .catch(()=>loadFail('تعذّر تحميل المصحف. اتأكد من الاتصال.',boot));
+      .catch(e=>loadFail('تعذّر تحميل المصحف. اتأكد من الاتصال.',boot,e));
   }
   // محرك الصوت: أول مرة بس بيتحمّل ملف الصوت، وبعد كده من الجهاز
   const MB=n=>AR((n/1048576).toFixed(n>10485760?0:1));
   function engineProgress(p){
+    crumb('engine:'+p.stage+(p.fromCache?':cache':''));
     if(p.stage==='model'){
       if(p.fromCache) loading('engine',p.fraction*.9,'بجهّز محرك الصوت...');
       else loading('engine',p.fraction*.9,'أول استخدام: بنحمّل ملف الصوت مرة واحدة بس، وبعد كده مش هيحمّل تاني.',p.total?MB(p.loaded)+' من '+MB(p.total)+' ميجا':'');
     } else loading('engine',p.stage==='reference'?.93:.97,'بجهّز محرك الصوت...');
   }
   function prepEngine(after){
-    LabRecite.preload(engineProgress).then(()=>{ loading('engine',1,'جاهز'); after(); })
-      .catch(()=>loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت أول مرة.',()=>prepEngine(after)));
+    const safe=lsGet(SAFE_KEY)==='wasm';
+    crumb('engine',{safe});
+    LabRecite.preload(engineProgress,safe?{providers:['wasm']}:null).then(t=>{
+      let m=null; try{ m=t&&t.model?{tier:t.model.tier,backend:t.model.backend,fallbacks:t.model.fallbacks}:null; }catch(_){}
+      crumb('ready',{model:m}); loading('engine',1,'جاهز'); after();
+    }).catch(e=>{
+      // المرة الجاية من غير WebGPU، وإعادة المحاولة بتحميل الصفحة من جديد عشان الذاكرة تفضى
+      lsSet(SAFE_KEY,'wasm');
+      loadFail('تعذّر تحميل محرك الصوت. اتأكد من النت وجرّب تاني.',()=>{ cleanExit(); location.reload(); },e);
+    });
   }
   boot();
 
@@ -419,11 +461,11 @@ button:disabled{opacity:.4;cursor:default}
         const op=(sv.opened||[]).map(g=>pos.get(g)).filter(k=>k!==undefined&&k<sv.pre.length);
         instant=true; resumed=rc.restore({s:sv.pre+'h'.repeat(n-sv.pre.length),pos:sv.pre.length,opened:op,stats:sv.stats}); instant=false; } }
     const fl=pageList.map(p=>data.pages[p-1].f);
-    openLoad(); loading('fonts',0,'بحمّل خط المصحف...');
+    openLoad(); loading('fonts',0,'بحمّل خط المصحف...'); crumb('fonts',{pages:fl.length,fonts:new Set(fl).size});
     const tryFonts=()=>loadFonts(fl,f=>loading('fonts',f,'بحمّل خط المصحف...')).then(ok=>ok||new Promise(r=>setTimeout(r,1500)).then(()=>loadFonts(fl)));
     const go=()=>tryFonts().then(ok=>{
-      if(!ok){ loadFail('تعذّر تحميل خط المصحف. اتأكد من النت.',go); return; }
-      setLoading(false); showPage(pageOfPos()); instant=true; render(); instant=false;
+      if(!ok){ loadFail('تعذّر تحميل خط المصحف. اتأكد من النت.',go,new Error('fonts')); return; }
+      setLoading(false); showPage(pageOfPos()); instant=true; render(); instant=false; crumb('fonts-ok',{pages:fl.length});
       prepEngine(()=>{
         loading('engine',1,resumed?'هنكمل من مكان ما وقفت.':'جاهز، اضغط المايك وابدأ.');
         setTimeout(()=>{ closeLoad(); if(rc.track.done) onDone(); },700);   // المرحلة كانت خلصت قبل كده
@@ -561,7 +603,7 @@ button:disabled{opacity:.4;cursor:default}
   }
   function releaseScreen(){ wantWake=false; if(wake){ try{ wake.release(); }catch(_){} wake=null; } }
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') holdScreen(); });
-  function updateMic(on){ if(on){ wantWake=true; holdScreen(); } else releaseScreen(); $('mic').classList.toggle('rec',!!on); $('mic').setAttribute('aria-pressed',!!on); $('mic').setAttribute('aria-label',on?'إيقاف التسميع':'ابدأ التسميع'); }
+  function updateMic(on){ crumb(on?'listening':'idle'); if(on){ wantWake=true; holdScreen(); } else releaseScreen(); $('mic').classList.toggle('rec',!!on); $('mic').setAttribute('aria-pressed',!!on); $('mic').setAttribute('aria-label',on?'إيقاف التسميع':'ابدأ التسميع'); }
   // إذن المايك: شيت بيشرح الأول، إلا لو الإذن موجود
   const PERM_KEY='anees_mic_ok';
   async function micGranted(){

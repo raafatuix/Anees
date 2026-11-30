@@ -5,7 +5,7 @@
 const ALLOWED = [/^https:\/\/(beta\.)?aneesapp\.live$/, /^https:\/\/[a-z0-9-]+\.anees-beta\.pages\.dev$/, /^https:\/\/anees-beta\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const MAX_TEXT = 2000;
 const MAX_PHOTO = 5 * 1024 * 1024; // 5 ميجا بعد الضغط في التطبيق (بتطلع عادة أقل من 500 كيلو)
-const TYPES = { problem: '🐞 مشكلة', idea: '💡 اقتراح' };
+const TYPES = { problem: '🐞 مشكلة', idea: '💡 اقتراح', diag: '🛠 تشخيص (صفحة التسميع)' };
 
 function cors(origin) {
   const ok = origin && ALLOWED.some((r) => r.test(origin));
