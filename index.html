@@ -2887,20 +2887,11 @@
               <span class="text-[14px] font-medium ds-text-secondary tabular-nums">(${countFormatted})</span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <button type="button" onclick="openDeleteJuzSheet(${group.juzId})" aria-label="حذف الجزء" style="color: var(--color-error);">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-              ${group.items.length > 5 ? `
-                <button type="button" onclick="toggleJuzExpand(${group.juzId})" aria-label="توسيع" class="ds-text-primary transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-              ` : ''}
-            </div>
+            <button type="button" onclick="openDeleteJuzSheet(${group.juzId})" aria-label="حذف الجزء" class="p-1.5" style="color: var(--color-error); margin: -6px;">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
           </div>
 
           <!-- Quarter Rows -->
