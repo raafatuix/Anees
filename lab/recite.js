@@ -23,43 +23,9 @@
   const STOP_ON = { wrong_word: 1, omitted_word: 1, skipped_passage: 1 };    // لو خطأ اتأكد على كلمة ظهرت من شوية، نرجع لها ونخبّي اللي بعدها
   let libP = null, tilawaP = null;
   function lib() { return libP || (libP = import(new URL(BUNDLE, document.baseURI).href).catch(e => { libP = null; throw e; })); }
-  // ===== حجم الموديل وحماية من قفل الصفحة =====
-  // الموديل الكامل (67.8 ميجا) بيقفل الصفحة على iPhone اللي ذاكرته 4 جيجا (اتبلّغ على iPhone 13):
-  // Safari بيبيّن «A problem repeatedly occurred». المكتبة بتختار الكامل على أي iPhone فيه WebGPU.
-  // الحل: الموبايل دايماً على lite (24.6 ميجا، PER 5.74% مقابل 4.82% حسب manifest المكتبة).
-  const TIER_KEY = 'anees_engine_tier', BOOT_KEY = 'anees_engine_boot', BOOT_TTL = 30 * 60 * 1000;
-  const ls = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
-               set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
-               del(k) { try { localStorage.removeItem(k); } catch (_) {} } };
-  function isMobile() {
-    const n = root.navigator || {};
-    return !!((n.userAgentData && n.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(n.userAgent || '') ||
-      (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1));
-  }
-  function pickTier() {
-    const o = ls.get(TIER_KEY); if (o === 'lite' || o === 'full') return o;
-    const n = root.navigator || {};
-    return isMobile() || (typeof n.deviceMemory === 'number' && n.deviceMemory < 4) ? 'lite' : 'full';
-  }
-  // علامة «المحرك شغال»: بتتشال لما الصفحة تتقفل عادي. لو لقيناها عند الفتح يبقى الصفحة اتقفلت غصب
-  function lastBoot() { try { const b = JSON.parse(ls.get(BOOT_KEY) || 'null'); return b && Date.now() - b.t < BOOT_TTL ? b : null; } catch (_) { return null; } }
-  let bootTier = null;
-  function markBoot() { if (bootTier) ls.set(BOOT_KEY, JSON.stringify({ tier: bootTier, t: Date.now() })); }
-  function clearBoot() { ls.del(BOOT_KEY); }
-  if (root.addEventListener) {
-    root.addEventListener('pagehide', clearBoot);
-    if (root.document) root.document.addEventListener('visibilitychange', () => { root.document.hidden ? clearBoot() : markBoot(); });
-  }
-  function engine(onProgress, opts) {
+  function engine(onProgress) {
     if (!tilawaP) {
-      let tier = pickTier();
-      const prev = lastBoot();
-      if (prev && !(opts && opts.force)) {
-        if (prev.tier === 'full') { tier = 'lite'; ls.set(TIER_KEY, 'lite'); }
-        else { const e = new Error('crashed'); e.code = 'crashed'; return Promise.reject(e); }
-      }
-      bootTier = tier; markBoot();
-      tilawaP = lib().then(m => m.createTilawa({ onProgress, tier })).catch(e => { tilawaP = null; bootTier = null; clearBoot(); throw e; });
+      tilawaP = lib().then(m => m.createTilawa({ onProgress })).catch(e => { tilawaP = null; throw e; });
     }
     return tilawaP;
   }
@@ -310,7 +276,7 @@
   }
 
   // تحميل المحرك مسبقًا (شاشة التحميل)
-  function preload(onProgress, opts) { return engine(onProgress, opts); }
+  function preload(onProgress) { return engine(onProgress); }
   const api = { createTrack, createReciter, preload, KIND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabRecite = api;
 })(typeof window !== 'undefined' ? window : globalThis);
