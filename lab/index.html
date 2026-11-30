@@ -197,7 +197,7 @@ button:disabled{opacity:.4;cursor:default}
   <button class="pbtn" id="dBtn"></button>
 </section>
 
-<script src="recite.js?v=20261130g"></script>
+<script src="recite.js?v=20261130h"></script>
 <script src="mushaf.js?v=20261125c"></script>
 <script src="quarters.js?v=20261125c"></script>
 <script>
@@ -450,7 +450,7 @@ button:disabled{opacity:.4;cursor:default}
       pg.append(meta,lines,num); stage.appendChild(pg); pageEls.set(p,pg);
     });
     const refs=rngWords.map(g=>{ const w=idx.words[g]; return {s:w.s,a:w.a,w:g-idx.verseFirst[w.s+':'+w.a]+1}; });
-    rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),mistake:onMistake,done:onDone,progress:engineProgress,listening:()=>toast('إحنا سامعينك دلوقتي')});
+    rc=LabRecite.createReciter(refs,{render,status:toast,mic:updateMic,wordText:k=>spanText(rngWords[k]),mistake:onMistake,done:onDone,progress:engineProgress,crumb:(st,x)=>crumb(st,x),listening:()=>toast('إحنا سامعينك دلوقتي')});
     clearTimeout(qTimer); qTimer=null; vis=new Array(rngWords.length).fill(null); queue=[];
     // نكمل من مكان ما وقف النهارده
     let resumed=false;
@@ -611,7 +611,7 @@ button:disabled{opacity:.4;cursor:default}
     // المتصفح مش بيقول (زي بعض نسخ Safari): نعتمد على إنه وافق قبل كده
     try{ return localStorage.getItem(PERM_KEY)==='1'; }catch(_){ return false; }
   }
-  function startListening(){ audio(); try{ localStorage.setItem(PERM_KEY,'1'); }catch(_){} rc.start(); }
+  function startListening(){ crumb('mic:start'); audio(); try{ localStorage.setItem(PERM_KEY,'1'); }catch(_){} rc.start(); }
   $('mic').onclick=async()=>{
     if(!rc) return;
     if(rc.listening){ rc.stop(); return; }

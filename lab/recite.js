@@ -136,7 +136,9 @@
       const passage = { surah: g.s, fromAyah: refs[i].a, toAyah: refs[g.end].a };
       session = tilawa.startMemorization(passage, { confirm: { after: 'next-word' } });
       session.subscribe(onEvent);
+      ui.crumb && ui.crumb('mic:listen');
       mic = await tilawa.listen(session);
+      ui.crumb && ui.crumb('mic:on');
     }
     async function closeSegment() {
       const m = mic; mic = null; session = null;
@@ -182,7 +184,9 @@
     }
     function schedule(j) { pendTo = Math.max(pendTo, j); if (!pendTimer) pendTimer = setTimeout(flushPending, GRACE_MS); }
 
+    let evN = 0, evT = 0;
     function onEvent(e) {
+      evN++; if (ui.crumb && Date.now() - evT > 2000) { evT = Date.now(); ui.crumb('events', { events: evN }); }
       if (e.type === 'position') {
         ui.trace && ui.trace(e, e.observed[0] ? at(e.observed[0].word) : -1);
         if (e.state === 'lost' || !e.observed[0] || track.done) return;
